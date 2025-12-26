@@ -13,8 +13,9 @@ export default function NavigationBar() {
     const [isMobileNavigationOpen, setIsMobileNavigationOpen] = useState<boolean>(false);
 
     return (
-        <div className={cn("fixed top-0 left-0 right-0 z-5 duration-300", isMobileNavigationOpen && "p-4")}>
-            <div className={cn("container max-w-7xl mx-auto p-8 duration-300", isMobileNavigationOpen && "bg-primary rounded-xl")}>
+        <div className={cn("fixed top-0  left-0 right-0 z-5 duration-300", isMobileNavigationOpen && "p-4")}>
+            <div className="absolute inset-0 backdrop-blur-gradient pointer-events-none"></div>
+            <div className={cn("container max-w-[1400px] mx-auto p-8 duration-300 relative z-20", isMobileNavigationOpen && "bg-primary rounded-xl")}>
                 <div className="flex justify-between items-center">
                     <Logo isMobileNavigationOpen={isMobileNavigationOpen} />
                     <Navigation />
