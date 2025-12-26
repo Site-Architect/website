@@ -13,7 +13,7 @@ export default function NavigationBar() {
 
     return (
         <div className={cn("fixed top-0 left-0 right-0 z-5 duration-300", isMobileNavigationOpen && "p-4")}>
-            <div className={cn("container max-w-7xl flex justify-between items-center mx-auto px-4 py-8 duration-300", isMobileNavigationOpen && "bg-primary/50 rounded-xl")}>
+            <div className={cn("container max-w-7xl flex justify-between items-center mx-auto p-8 duration-300", isMobileNavigationOpen && "bg-primary rounded-xl")}>
                 <Logo isMobileNavigationOpen={isMobileNavigationOpen} />
                 <Navigation />
                 <CustomerPortal />
