@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { Poppins } from "next/font/google";
+import "./globals.css";
+import NavigationBar from "@/components/navigation-bar";
+
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "Site Architect - Snel & Goed uw website laten bouwen",
+  description: "Site Architect is een website ontwerper die snel en goed uw website laat bouwen. We bieden een breed scala aan diensten, van website ontwerp tot website onderhoud en SEO optimalisatie.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body
+        className={`${poppins.variable} antialiased`}
+      >
+        <NavigationBar />
+        {children}
+      </body>
+    </html>
+  );
+}
