@@ -1,7 +1,6 @@
-import Link from "next/link";
 import NavigationItem from "./navigation-item";
 
-const navigationItems = [
+export const navigationItems = [
     {
         href: "/",
         label: "Thuis"

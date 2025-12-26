@@ -1,5 +1,5 @@
 import { MenuIcon, XIcon } from "lucide-react";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 
 type MobileNavigationProps = {
     isMobileNavigationOpen: boolean;
