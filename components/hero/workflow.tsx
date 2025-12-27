@@ -1,5 +1,14 @@
+import StackIcon from "tech-stack-icons";
+
 export default function HeroWorkflow() {
     const text = "UW VISIE IS ONZE MISSIE - BOUW UW WEBSITE MET ONZE EXPERTEN";
+    const stack = [
+        "nextjs",
+        "react",
+        "tailwindcss",
+        "typescript",
+        "prisma"
+    ]
     
     return (
         <div className="container mt-10 rounded-2xl bg-linear-to-b from-primary to-primary/80 mx-auto max-w-[1400px] px-8 py-10 gap-8 overflow-hidden relative">
@@ -27,9 +36,15 @@ export default function HeroWorkflow() {
                 <div className="h-full w-full bg-linear-to-r from-transparent via-white to-transparent"></div>
             </div>
 
-            <div>
+            <div className="space-y-2">
                 <h3 className="text-2xl text-center font-medium text-white">Our tech stack for your website</h3>
-                <div className="flex justify-center items-center gap-4"></div>
+                <div className="flex justify-center items-center gap-4">
+                    {
+                        stack.map((item) => (
+                            <StackIcon className="size-10" key={item} name={item} />
+                        ))
+                    }
+                </div>
             </div>
         </div>
     );

@@ -137,30 +137,19 @@
   animation: scroll-slow 10s linear infinite;
 }
 
-.backdrop-blur-gradient {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 400px;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  z-index: 0;
+/* remove scrollbar */
+::-webkit-scrollbar {
+  width: 0px;
 }
 
-.backdrop-blur-gradient::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(to bottom, 
-    transparent 0%, 
-    transparent 40%,
-    oklch(1 0 0 / 0.3) 70%,
-    oklch(1 0 0 / 0.7) 90%,
-    oklch(1 0 0 / 1) 100%
-  );
-  pointer-events: none;
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: transparent;
 }
