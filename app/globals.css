@@ -50,8 +50,9 @@
   --radius: 0.65rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
+  --card: oklch(0.9529 0.0444 264.376);
   --card-foreground: oklch(0.141 0.005 285.823);
+  --navigation-bar: oklch(0.9647 0.0444 264.376);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.141 0.005 285.823);
   --primary: oklch(0.488 0.243 264.376);
@@ -152,4 +153,9 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: transparent;
+}
+
+/* smooth scroll */
+html {
+  scroll-behavior: smooth;
 }

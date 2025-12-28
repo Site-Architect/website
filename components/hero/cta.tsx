@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "lucide-react";
 export default function HeroCta() {
     return (
         <div className="md:max-w-96">
-            <h2 className="text-6xl">Uw website laten bouwen</h2>
+            <h2 className="text-6xl">Uw Website Laten Bouwen</h2>
             <div className="flex items-center gap-2 mt-2">
                 <div className="w-24 h-[2px] bg-gray-400 rounded-full"></div>
                 <p className="text-4xl text-gray-400 ">Met Ons Team</p>

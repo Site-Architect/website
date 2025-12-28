@@ -17,7 +17,7 @@ export const navigationItems = [
 
 export default function Navigation() {
     return (
-        <nav className="hidden lg:flex items-center w-max overflow-hidden gap-2 bg-foreground/5 rounded-full">
+        <nav className="hidden lg:flex items-center w-max overflow-hidden gap-2 bg-[var(--navigation-bar)] rounded-full">
             {navigationItems.map((item) => (
                 <NavigationItem key={item.href} href={item.href} label={item.label} />
             ))}
