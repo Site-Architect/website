@@ -2,6 +2,7 @@ import Hero from "@/components/hero";
 import Process from "@/components/process";
 import Preview from "@/components/preview";
 import Footer from "@/components/footer";
+import FAQ from "@/components/faq";
 
 export default function Home() {
   return (
@@ -9,6 +10,7 @@ export default function Home() {
       <Hero/>
       <Process/>
       <Preview/>
+      <FAQ/>
       <Footer/>
     </main>
   );
