@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@daveyplate/better-auth-ui": "daveyplate/better-auth-ui",
     "@libsql/client": "^0.15.15",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-label": "^2.1.8",
