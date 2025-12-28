@@ -1,10 +1,13 @@
 import { relations, sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
 
+export type Role = "user" | "admin" | "developer";
+
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
+  role: text("role").notNull().default("user").$type<Role>(),
   emailVerified: integer("email_verified", { mode: "boolean" })
     .default(false)
     .notNull(),
