@@ -1,5 +1,6 @@
 import { RocketIcon } from "lucide-react";
 import ProcessCard from "./card";
+import SectionHeader from "../section-header";
 
 export default function Process() {
     const cards = [
@@ -24,12 +25,8 @@ export default function Process() {
     ];
     
     return (
-        <div className="container mx-auto space-y-4 max-w-[1400px] px-8">
-            <div className="text-primary flex gap-2 items-center text-sm text-center px-5 border border-primary/50 py-1 rounded-full bg-primary/10 w-max mx-auto">
-                <RocketIcon className="size-4" />
-                <span>Process</span>
-            </div>
-            <h2 className="text-4xl font-semibold text-center">Ons Proces</h2>
+        <div className="container mx-auto space-y-4 max-w-7xl px-8">
+            <SectionHeader indicator={{ icon: <RocketIcon className="size-4" />, title: "Process" }} title="Ons Proces" />
             <div className="py-5">
                 {cards.map((card, index) => (
                     <ProcessCard 

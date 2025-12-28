@@ -23,7 +23,7 @@ export default function NavigationBar() {
     }, []);
 
     return (
-        <div className={cn("fixed top-0  left-0 right-0 z-5 duration-300", (isMobileNavigationOpen || !isAtTop) && "p-4")}>
+        <div className={cn("fixed top-0 left-0 right-0 z-50 duration-300", (isMobileNavigationOpen || !isAtTop) && "p-4")}>
             <div className={cn("container max-w-[1400px] mx-auto p-8 duration-300", (isMobileNavigationOpen) ? "bg-primary rounded-xl" : (!isAtTop) && "bg-primary/10 backdrop-blur-md rounded-xl")}>
                 <div className="flex justify-between items-center">
                     <Logo isMobileNavigationOpen={isMobileNavigationOpen} />
