@@ -19,7 +19,6 @@ import {
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { authClient } from "@/lib/auth-client"
-import { redirect } from "next/navigation";
 
 export function LoginForm({
   className,
@@ -29,6 +28,7 @@ export function LoginForm({
   const signInGoogle = async () => {
     const data = await authClient.signIn.social({
       provider: "google",
+      callbackURL: "/klant-portaal",
     })
   }
 
