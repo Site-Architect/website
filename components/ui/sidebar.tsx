@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import React, { useState, createContext, useContext } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { IconMenu2, IconX } from "@tabler/icons-react";
+import { LogoIcon } from "../dashboard/sidebar";
 
 interface Links {
   label: string;
@@ -112,43 +113,42 @@ export const MobileSidebar = ({
   const { open, setOpen } = useSidebar();
   return (
     <>
-      <div
-        className={cn(
-          "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-neutral-100 dark:bg-neutral-800 w-full"
-        )}
-        {...props}
-      >
-        <div className="flex justify-end z-20 w-full">
-          <IconMenu2
-            className="text-neutral-800 dark:text-neutral-200"
-            onClick={() => setOpen(!open)}
-          />
+      <div className={cn("fixed top-0 left-0 container p-4 mx-auto z-20")}>
+        <div
+            className={cn(
+            "h-10 px-4 py-4 flex flex-row md:hidden items-center justify-between bg-primary w-full rounded-xl"
+            )}
+            {...props}
+        >
+            <div className={cn("flex items-center justify-between z-20 w-full", open && "")}>
+                {(!open) && <LogoIcon />}
+                {
+                    open ? <IconX 
+                        className={cn("text-white size-6 cursor-pointer ml-auto")}
+                        onClick={() => setOpen(!open)}
+                    />
+                    : <IconMenu2
+                        className="text-white size-6 cursor-pointer"
+                        onClick={() => setOpen(!open)}
+                    />
+                }
+            </div>
+            <AnimatePresence>
+                {open && (
+                    <div className="fixed top-0 left-0 w-full h-full z-10 p-2">
+                        <motion.div
+                            initial={{ maxHeight: "0", opacity: 0 }}
+                            animate={{ maxHeight: "100%", opacity: 1 }}
+                            exit={{ maxHeight: "0", opacity: 0 }}
+                            transition={{ duration: 0.3, ease: "easeInOut" }}
+                            className="relative h-full w-full rounded-xl inset-0 bg-primary px-[24px] py-[14px] z-10 flex flex-col justify-between"
+                        >
+                            {children}
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
         </div>
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              initial={{ x: "-100%", opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "-100%", opacity: 0 }}
-              transition={{
-                duration: 0.3,
-                ease: "easeInOut",
-              }}
-              className={cn(
-                "fixed h-full w-full inset-0 bg-white dark:bg-neutral-900 p-10 z-[100] flex flex-col justify-between",
-                className
-              )}
-            >
-              <div
-                className="absolute right-10 top-10 z-50 text-neutral-800 dark:text-neutral-200"
-                onClick={() => setOpen(!open)}
-              >
-                <IconX />
-              </div>
-              {children}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </>
   );

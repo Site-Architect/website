@@ -24,7 +24,7 @@ const links: Links[] = [
 export default function KlantPortaalLayout({ children }: { children: React.ReactNode }) {
     return <>
         <DashboardSidebar links={links}>
-            <main className="p-4 md:p-12 w-full">
+            <main className="p-4 md:p-12 w-full mt-16 md:mt-0">
                 {children}
             </main>
         </DashboardSidebar>
