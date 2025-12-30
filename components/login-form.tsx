@@ -19,18 +19,41 @@ import {
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { authClient } from "@/lib/auth-client"
+import { useState } from "react";
+import { redirect } from "next/navigation";
 
 export function LoginForm({
   className,
+  email,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { email?: string }) {
 
   const signInGoogle = async () => {
-    const data = await authClient.signIn.social({
+    await authClient.signIn.social({
       provider: "google",
       callbackURL: "/klant-portaal",
     })
   }
+
+  const signInEmail = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+
+    console.log("Inloggen")
+    const { data, error } = await authClient.signIn.email({
+      email: emailInput,
+      password: passwordInput,
+      callbackURL: "/klant-portaal",
+    })
+
+    console.log(data, error);
+
+    if (!error) {
+      redirect("/klant-portaal");
+    }
+  }
+
+  const [emailInput, setEmailInput] = useState(email || "");
+  const [passwordInput, setPasswordInput] = useState("");
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -65,22 +88,24 @@ export function LoginForm({
                   type="email"
                   placeholder="m@example.com"
                   required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
                 />
               </Field>
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
                   <a
-                    href="#"
+                    href="/forgot-password"
                     className="ml-auto text-sm underline-offset-4 hover:underline"
                   >
                     Wachtwoord vergeten?
                   </a>
                 </div>
-                <Input id="password" type="password" required />
+                <Input id="password" type="password" required value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} />
               </Field>
               <Field>
-                <Button className="cursor-pointer" type="submit">Login</Button>
+                <Button onClick={signInEmail} className="cursor-pointer" type="submit">Login</Button>
                 <FieldDescription className="text-center">
                   Heeft u nog geen account? <Link href="/registreren">Registreer hier</Link>
                 </FieldDescription>

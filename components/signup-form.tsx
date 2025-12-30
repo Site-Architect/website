@@ -1,3 +1,5 @@
+"use client";
+
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,11 +17,49 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import Link from "next/link"
+import { authClient } from "@/lib/auth-client";
+import { useState } from "react";
+import { redirect } from "next/navigation";
 
 export function SignupForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const signUp = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    
+    if (!name || !email || !password || !confirmPassword) {
+      alert("Vul alle velden in");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      alert("Wachtwoorden komen niet overeen");
+      return;
+    }
+
+    if (password.length < 8) {
+      alert("Wachtwoord moet minimaal 8 tekens lang zijn");
+      return;
+    }
+
+    const { data, error } = await authClient.signUp.email({
+      name: name,
+      email: email,
+      password: password
+    })
+
+    if (!error) {
+      redirect("/inloggen?email=" + email);
+    }
+  }
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
@@ -34,7 +74,7 @@ export function SignupForm({
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="name">Volledige naam</FieldLabel>
-                <Input id="name" type="text" placeholder="John Doe" required />
+                <Input id="name" type="text" placeholder="John Doe" required value={name} onChange={(e) => setName(e.target.value)} />
               </Field>
               <Field>
                 <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -43,19 +83,21 @@ export function SignupForm({
                   type="email"
                   placeholder="m@example.com"
                   required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
               </Field>
               <Field>
                 <Field className="grid grid-cols-2 gap-4">
                   <Field>
                     <FieldLabel htmlFor="password">Wachtwoord</FieldLabel>
-                    <Input id="password" type="password" required />
+                    <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="confirm-password">
                       Wachtwoord bevestigen
                     </FieldLabel>
-                    <Input id="confirm-password" type="password" required />
+                    <Input id="confirm-password" type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                   </Field>
                 </Field>
                 <FieldDescription>
@@ -63,7 +105,7 @@ export function SignupForm({
                 </FieldDescription>
               </Field>
               <Field>
-                <Button className="cursor-pointer" type="submit">Account aanmaken</Button>
+                <Button onClick={signUp} className="cursor-pointer" type="submit">Account aanmaken</Button>
                 <FieldDescription className="text-center">
                   Heeft u al een account? <Link href="/inloggen">Inloggen</Link>
                 </FieldDescription>

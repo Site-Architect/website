@@ -1,10 +1,12 @@
-import { ArrowLeft, ArrowLeftCircle, GalleryVerticalEnd } from "lucide-react"
+import { ArrowLeft} from "lucide-react"
 
 import { LoginForm } from "@/components/login-form"
 import Link from "next/link"
 import AnimationBtn from "@/components/animation"
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+  const email = (await searchParams).email;
+
   return (
     <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
@@ -14,7 +16,7 @@ export default function LoginPage() {
             Terug naar de thuispagina
           </AnimationBtn>
         </Link>
-        <LoginForm />
+        <LoginForm email={email} />
       </div>
     </div>
   )
