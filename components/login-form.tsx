@@ -57,7 +57,7 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
+      <Card className="bg-[var(--dashboard-card)]">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Welcome terug</CardTitle>
           <CardDescription>
@@ -78,7 +78,7 @@ export function LoginForm({
                   Login with Google
                 </Button>
               </Field>
-              <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+              <FieldSeparator className="*:data-[slot=field-separator-content]:bg-[var(--dashboard-card)]">
                 Of ga verder met je email
               </FieldSeparator>
               <Field>

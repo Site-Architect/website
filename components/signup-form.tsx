@@ -62,7 +62,7 @@ export function SignupForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
+      <Card className="bg-[var(--dashboard-card)]">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Account aanmaken</CardTitle>
           <CardDescription>
@@ -88,7 +88,7 @@ export function SignupForm({
                 />
               </Field>
               <Field>
-                <Field className="grid grid-cols-2 gap-4">
+                <Field className="grid grid-cols-1 gap-4">
                   <Field>
                     <FieldLabel htmlFor="password">Wachtwoord</FieldLabel>
                     <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
