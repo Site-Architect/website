@@ -1,0 +1,43 @@
+import { IconDashboard, IconSettings, IconUser } from "@tabler/icons-react";
+import { DashboardSidebarType, Links } from ".";
+import { FileArchive, FileText, Users } from "lucide-react";
+
+type LinksList = Record<DashboardSidebarType, Links[]>;
+
+export const linksList: LinksList = {
+    user: [
+        {
+            label: "Dashboard",
+            href: "/klant-portaal",
+            icon: <IconDashboard />,
+        },
+        {
+            label: "Profiel",
+            href: "/klant-portaal/profiel",
+            icon: <IconUser />,
+        },
+        {
+            label: "Instellingen",
+            href: "/klant-portaal/instellingen",
+            icon: <IconSettings />,
+        },
+    ],
+    admin: [
+        {
+            label: "Klanten Beheren",
+            href: "/klant-portaal/admin",
+            icon: <Users />,
+        },
+        {
+            label: "Projecten Beheren",
+            href: "/klant-portaal/admin/projecten-beheren",
+            icon: <FileText />,
+        },
+        {
+            label: "Project Aanvragen",
+            href: "/klant-portaal/admin/project-aanvragen",
+            icon: <FileArchive />,
+        }
+    ],
+    project: []
+}

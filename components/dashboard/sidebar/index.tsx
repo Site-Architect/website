@@ -1,10 +1,14 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
+import { ArrowLeftRight, LayoutDashboard } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { linksList } from "./links";
+import BackToDashboard from "./back-to-dashboard";
 
 export type Links = {
   label: string;
@@ -12,10 +16,37 @@ export type Links = {
   icon: React.JSX.Element | React.ReactNode;
 }
 
-export function DashboardSidebar({ links, children }: { links: Links[], children: React.ReactNode }) {
+export type DashboardSidebarType = "user" | "project" | "admin";
+export type UserRole = "user" | "admin";
+
+export function DashboardSidebar({children, role}: { children: React.ReactNode, role: UserRole}) {
     const [open, setOpen] = useState(false);
     const { data: session } = authClient.useSession();
+    const [links, setLinks] = useState<Links[]>([]);
     const user  = session?.user;
+    const pathname = usePathname();
+    const [type, setType] = useState<DashboardSidebarType>("user");
+
+    useEffect(() => {
+      if (pathname.includes("/klant-portaal/admin")) {
+        setLinks(linksList["admin"]);
+        setType("admin");
+      } else if (pathname.includes("/klant-portaal/project")) {
+        setLinks(linksList["project"]);
+        setType("project");
+      } else {
+        setType("user");
+        if (role === "user") {
+          setLinks(linksList["user"]);
+        } else {
+          setLinks([...linksList["user"], {
+            label: "Admin",
+            href: "/klant-portaal/admin",
+            icon: <LayoutDashboard />,
+          }]);
+        }
+      }
+    }, [pathname]);
 
     return (
     <div
@@ -35,6 +66,9 @@ export function DashboardSidebar({ links, children }: { links: Links[], children
             </div>
           </div>
           <div className="overflow-x-hidden">
+            {(type !== "user") && (
+              <BackToDashboard />
+            )}
               {
                 open ? <div className="flex flex-col gap-2 select-none">
                   <div className="flex items-center gap-2">
