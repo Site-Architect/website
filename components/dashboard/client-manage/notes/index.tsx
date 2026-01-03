@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Save } from "lucide-react";
+import { Save } from "lucide-react";
 
 export default function Notes() {
     return (

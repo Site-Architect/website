@@ -5,6 +5,7 @@ import { authClient } from "@/lib/auth-client";
 import { Loader, Pencil } from "lucide-react";
 import SignOutBtn from "../sign-out-btn";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
 
@@ -15,6 +16,7 @@ export default function ProfileCard() {
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
 
     const sendVerificationEmail = async () => {
 
@@ -46,28 +48,71 @@ export default function ProfileCard() {
         const file = e.target.files?.[0];
         if (file) {
             setIsUploading(true);
-            const data = new FormData();
-            data.set("file", file);
-            const uploadRequest = await fetch("/api/files", {
-                method: "POST",
-                body: data,
-            });
+            setUploadProgress(0);
 
-            const signedUrl = await uploadRequest.json();
+            try {
+                // Upload file with progress tracking
+                const formData = new FormData();
+                formData.set("file", file);
 
-            await authClient.updateUser({
-                image: signedUrl,
-            });
+                const xhr = new XMLHttpRequest();
 
-            setIsUploading(false);
+                // Track upload progress
+                xhr.upload.addEventListener("progress", (event) => {
+                    if (event.lengthComputable) {
+                        const percentComplete = (event.loaded / event.total) * 100;
+                        setUploadProgress(Math.round(percentComplete));
+                    }
+                });
+
+                // Handle completion
+                const signedUrl = await new Promise<string>((resolve, reject) => {
+                    xhr.addEventListener("load", () => {
+                        if (xhr.status === 200) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                resolve(response);
+                            } catch (error) {
+                                reject(new Error("Failed to parse response"));
+                            }
+                        } else {
+                            reject(new Error(`Upload failed with status ${xhr.status}`));
+                        }
+                    });
+
+                    xhr.addEventListener("error", () => {
+                        reject(new Error("Upload failed"));
+                    });
+
+                    xhr.open("POST", "/api/files");
+                    xhr.send(formData);
+                });
+
+                setUploadProgress(100);
+
+                // Update user image
+                await authClient.updateUser({
+                    image: signedUrl,
+                });
+
+                // Refresh session to get updated user data
+                await authClient.getSession();
+            } catch (error) {
+                console.error("Error uploading image:", error);
+                alert("Fout bij het uploaden van de afbeelding");
+            } finally {
+                setIsUploading(false);
+                setUploadProgress(0);
+            }
         }
     }
 
     return user ? (
         <div className="w-full bg-[var(--dashboard-card)] shadow-md rounded-lg border-[var(--dashboard-card-border)] p-4 space-y-4">
-            <div className="flex items-center gap-4 relative bg-white w-fit rounded-full">
-                <Image src={user.image || "/avatar-default.svg"} alt="Profile" width={75} height={75} className="rounded-full" />
-                <>
+            <div className="space-y-2">
+                <div className="flex items-center gap-4 relative bg-white w-fit rounded-full">
+                    <Image src={user.image || "/avatar-default.svg"} alt="Profile" width={75} height={75} className="rounded-full" />
+                    <>
                         <input 
                             ref={fileInputRef}
                             type="file" 
@@ -86,6 +131,13 @@ export default function ProfileCard() {
                             {isUploading ? <Loader className="size-3 text-white animate-spin" /> : <Pencil className="size-3 text-white" />}
                         </motion.button>
                     </>
+                </div>
+                {isUploading && (
+                    <div className="w-full max-w-[75px] space-y-1">
+                        <Progress value={uploadProgress} className="h-2" />
+                        <p className="text-xs text-muted-foreground text-center">{uploadProgress}%</p>
+                    </div>
+                )}
             </div>
             <div className="space-y-1">
                 <h2 className="text-2xl font-semibold">{user.name}</h2>
