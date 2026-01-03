@@ -1,4 +1,5 @@
 import Title from "@/components/dashboard/title";
+import Projects, { type Project } from "@/components/dashboard/projects";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
@@ -15,14 +16,12 @@ export default async function KlantPortaal() {
         redirect("/inloggen")
     }
 
-    const projectsData = await db.select().from(projects).where(eq(projects.ownerId, session.user.id))
-    
-    console.log(projectsData)
+    const projectsData: Project[] = await db.select().from(projects).where(eq(projects.ownerId, session.user.id))
 
     return (
-        <div>
+        <div className="space-y-4">
             <Title title="Klant Portaal" description="Hier kunt u uw project (websites) beheren." />
-
+            <Projects projects={projectsData} />
         </div>
     );
 }
