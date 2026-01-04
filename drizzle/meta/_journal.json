@@ -15,6 +15,13 @@
       "when": 1766942627985,
       "tag": "0001_yellow_madripoor",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1767554149568,
+      "tag": "0002_conscious_doctor_spectrum",
+      "breakpoints": true
     }
   ]
 }

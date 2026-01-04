@@ -10,6 +10,7 @@ export type UserWithProjects = {
     role: string;
     emailVerified: boolean;
     image: string | null;
+    stripeCustomerId: string | null;
     createdAt: Date;
     updatedAt: Date;
     projects: {

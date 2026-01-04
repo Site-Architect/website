@@ -11,8 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { UserWithProjects } from ".";
 import Image from "next/image";
-import { Calendar, Mail, Shield, CheckCircle, XCircle, FolderOpen, Receipt } from "lucide-react";
+import { Calendar, Mail, Shield, CheckCircle, XCircle, FolderOpen, Receipt, CreditCard } from "lucide-react";
 import Notes from "./notes";
+import InvoiceManagement from "./invoices";
+import SubscriptionManagement from "./subscriptions";
 
 export default function UserDialog({
     user,
@@ -89,6 +91,13 @@ export default function UserDialog({
                                 >
                                     <Receipt className="size-4 mr-2" />
                                     Facturen
+                                </TabsTrigger>
+                                <TabsTrigger 
+                                    value="subscriptions" 
+                                    className="w-full justify-start data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                                >
+                                    <CreditCard className="size-4 mr-2" />
+                                    Abonnementen
                                 </TabsTrigger>
                                 <TabsTrigger 
                                     value="details" 
@@ -207,11 +216,17 @@ export default function UserDialog({
                     </TabsContent>
 
                         <TabsContent value="invoices" className="space-y-4 p-6 m-0">
-                            <div className="text-center py-12 text-muted-foreground">
-                                <Receipt className="size-16 mx-auto mb-4 opacity-50" />
-                                <h3 className="text-lg font-semibold mb-2">Geen Stripe verbinding</h3>
-                                <p>Facturen worden hier weergegeven zodra Stripe is geconfigureerd.</p>
-                            </div>
+                            <InvoiceManagement 
+                                stripeCustomerId={user.stripeCustomerId} 
+                                userId={user.id} 
+                            />
+                        </TabsContent>
+
+                        <TabsContent value="subscriptions" className="space-y-4 p-6 m-0">
+                            <SubscriptionManagement 
+                                stripeCustomerId={user.stripeCustomerId} 
+                                userId={user.id} 
+                            />
                         </TabsContent>
 
                         <TabsContent value="details" className="space-y-4 p-6 m-0">
