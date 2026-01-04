@@ -105,7 +105,7 @@ export default function InvoiceManagement({
         </div>
       )}
 
-      <InvoiceList invoices={invoices} isLoading={isLoading} />
+      <InvoiceList invoices={invoices} isLoading={isLoading} userId={userId} />
 
       <InvoiceDialog
         open={isDialogOpen}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getUserProjects } from "@/app/actions/projects";
 
 interface SubscriptionDialogProps {
   open: boolean;
@@ -50,9 +51,33 @@ export default function SubscriptionDialog({
   ]);
   const [interval, setInterval] = useState<"month" | "year">("month");
   const [intervalCount, setIntervalCount] = useState("1");
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("none");
+  const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
   const [sendEmail, setSendEmail] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Load projects when dialog opens
+  useEffect(() => {
+    if (open && userId) {
+      loadProjects();
+    }
+  }, [open, userId]);
+
+  const loadProjects = async () => {
+    setProjectsLoading(true);
+    try {
+      const result = await getUserProjects(userId);
+      if (result.success && result.projects) {
+        setProjects(result.projects);
+      }
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
 
   const addLineItem = () => {
     const newId = Date.now().toString();
@@ -110,15 +135,16 @@ export default function SubscriptionDialog({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          userId,
-          amount: amountNum,
-          description,
-          currency: "eur",
-          interval,
-          intervalCount: parseInt(intervalCount) || 1,
-          sendEmail,
-        }),
+          body: JSON.stringify({
+            userId,
+            amount: amountNum,
+            description,
+            currency: "eur",
+            interval,
+            intervalCount: parseInt(intervalCount) || 1,
+            projectId: selectedProjectId && selectedProjectId !== "none" ? selectedProjectId : undefined,
+            sendEmail,
+          }),
       });
 
       const data = await response.json();
@@ -143,6 +169,7 @@ export default function SubscriptionDialog({
     setLineItems([{ id: "1", description: "", amount: "" }]);
     setInterval("month");
     setIntervalCount("1");
+    setSelectedProjectId("none");
     setSendEmail(true);
     setError(null);
   };
@@ -264,6 +291,30 @@ export default function SubscriptionDialog({
           </FieldGroup>
 
           <FieldGroup>
+            <Field>
+              <FieldLabel>Project (optioneel)</FieldLabel>
+              <Select
+                value={selectedProjectId}
+                onValueChange={setSelectedProjectId}
+                disabled={projectsLoading}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={projectsLoading ? "Projecten laden..." : "Selecteer een project"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Geen project</SelectItem>
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                Koppel dit abonnement aan een project (optioneel)
+              </FieldDescription>
+            </Field>
+
             <Field>
               <div className="flex items-center space-x-2">
                 <input

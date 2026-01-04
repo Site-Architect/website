@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       userId,
       amount,
       description,
+      projectId,
       currency = "eur",
       interval = "month", // 'month' or 'year'
       intervalCount = 1,
@@ -90,16 +91,24 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Prepare metadata
+    const metadata: Record<string, string> = {
+      userId: userId,
+      createdBy: authResult.session!.user.id,
+      description: description,
+    };
+
+    // Add projectId to metadata if provided
+    if (projectId) {
+      metadata.projectId = projectId;
+    }
+
     // Create subscription checkout session
     // This will redirect the customer to Stripe Checkout to add payment method
     const checkoutResult = await createSubscription({
       customerId: userData.stripeCustomerId,
       priceId: price.id,
-      metadata: {
-        userId: userId,
-        createdBy: authResult.session!.user.id,
-        description: description,
-      },
+      metadata,
     });
 
     // Send email to customer with checkout link if requested

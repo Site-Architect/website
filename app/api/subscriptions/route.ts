@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import stripe from "@/lib/stripe";
+import { getProjectIdFromMetadata, getProjectName } from "@/lib/stripe/metadata";
 
 // Helper to check if user is admin
 async function requireAdmin(request: NextRequest) {
@@ -76,11 +77,13 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch subscriptions from Stripe with expanded payment method
+    // Include incomplete subscriptions (without payment verification) as well
     // Note: Can't expand more than 4 levels, so we expand items and price separately
     const subscriptions = await stripe.subscriptions.list({
       customer: stripeCustomerId,
       limit: 100,
       expand: ['data.default_payment_method'],
+      status: 'all', // Include all statuses including incomplete
     });
 
     // Get payment methods for the customer
@@ -158,6 +161,18 @@ export async function GET(request: NextRequest) {
           })
         );
 
+        // Get project information
+        const projectId = getProjectIdFromMetadata(sub.metadata);
+        let projectName = null;
+        
+        if (projectId) {
+          try {
+            projectName = await getProjectName(projectId);
+          } catch (error) {
+            console.error(`Error getting project name for subscription ${sub.id}:`, error);
+          }
+        }
+
         return {
           id: sub.id,
           status: sub.status,
@@ -181,6 +196,8 @@ export async function GET(request: NextRequest) {
             hostedInvoiceUrl: inv.hosted_invoice_url,
           })),
           metadata: sub.metadata,
+          projectId: projectId,
+          projectName: projectName,
           customer: sub.customer,
         };
       })

@@ -82,22 +82,42 @@ export async function GET(request: NextRequest) {
     // Fetch invoices from Stripe
     const invoices = await getInvoicesByCustomer(stripeCustomerId);
 
-    // Transform invoices to include relevant data
-    const transformedInvoices = invoices.map((invoice) => ({
-      id: invoice.id,
-      number: invoice.number,
-      status: invoice.status,
-      amount: invoice.amount_due,
-      amountPaid: invoice.amount_paid,
-      currency: invoice.currency,
-      created: invoice.created,
-      dueDate: invoice.due_date,
-      hostedInvoiceUrl: invoice.hosted_invoice_url,
-      invoicePdf: invoice.invoice_pdf,
-      description: invoice.description,
-      subscription: invoice.subscription,
-      customer: invoice.customer,
-    }));
+    // Transform invoices to include relevant data and project names
+    const { getProjectIdFromMetadata, getProjectName } = await import("@/lib/stripe/metadata");
+    
+    const transformedInvoices = await Promise.all(
+      invoices.map(async (invoice) => {
+        const projectId = getProjectIdFromMetadata(invoice.metadata);
+        let projectName = null;
+        
+        if (projectId) {
+          try {
+            projectName = await getProjectName(projectId);
+          } catch (error) {
+            console.error(`Error getting project name for invoice ${invoice.id}:`, error);
+          }
+        }
+
+        return {
+          id: invoice.id,
+          number: invoice.number,
+          status: invoice.status,
+          amount: invoice.amount_due,
+          amountPaid: invoice.amount_paid,
+          currency: invoice.currency,
+          created: invoice.created,
+          dueDate: invoice.due_date,
+          hostedInvoiceUrl: invoice.hosted_invoice_url,
+          invoicePdf: invoice.invoice_pdf,
+          description: invoice.description,
+          subscription: invoice.subscription,
+          customer: invoice.customer,
+          metadata: invoice.metadata || {},
+          projectId: projectId,
+          projectName: projectName,
+        };
+      })
+    );
 
     return NextResponse.json({ invoices: transformedInvoices });
   } catch (error: any) {
@@ -121,7 +141,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { userId, items, amount, description, invoiceDescription, currency = "eur", sendEmail = true } = body;
+    const { userId, items, amount, description, invoiceDescription, projectId, currency = "eur", sendEmail = true } = body;
 
     // Support both new format (items array) and old format (single amount/description) for backwards compatibility
     let invoiceItems: Array<{ description: string; amount: number }>;
@@ -182,6 +202,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Prepare metadata
+    const metadata: Record<string, string> = {
+      userId: userId,
+      createdBy: authResult.session!.user.id,
+    };
+
+    // Add projectId to metadata if provided
+    if (projectId) {
+      metadata.projectId = projectId;
+    }
+
     // Create invoice with multiple items
     const invoice = await createOneTimeInvoice({
       customerId: userData.stripeCustomerId,
@@ -191,10 +222,7 @@ export async function POST(request: NextRequest) {
       })),
       description: invoiceDescription || description, // Use invoice description if provided, fallback to old description
       currency,
-      metadata: {
-        userId: userId,
-        createdBy: authResult.session!.user.id,
-      },
+      metadata,
     });
 
     // Send email if requested

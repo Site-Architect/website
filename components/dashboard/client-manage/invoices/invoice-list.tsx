@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import {
   Table,
   TableBody,
@@ -10,7 +11,29 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Receipt } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { ExternalLink, Receipt, Link2 } from "lucide-react";
+import { getUserProjects } from "@/app/actions/projects";
+import { assignProjectToInvoice } from "@/app/actions/invoices";
 
 export interface Invoice {
   id: string;
@@ -26,17 +49,75 @@ export interface Invoice {
   description: string | null;
   subscription: string | null;
   customer: string;
+  metadata?: Record<string, string>;
+  projectId?: string | null;
+  projectName?: string | null;
 }
 
 interface InvoiceListProps {
   invoices: Invoice[];
   isLoading?: boolean;
+  userId: string;
 }
 
 export default function InvoiceList({
   invoices,
   isLoading = false,
+  userId,
 }: InvoiceListProps) {
+  const [projectAssignDialogOpen, setProjectAssignDialogOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [isAssigning, setIsAssigning] = useState(false);
+
+  // Load projects when dialog opens
+  useEffect(() => {
+    if (projectAssignDialogOpen && userId) {
+      loadProjects();
+    }
+  }, [projectAssignDialogOpen, userId]);
+
+  const loadProjects = async () => {
+    try {
+      const result = await getUserProjects(userId);
+      if (result.success && result.projects) {
+        setProjects(result.projects);
+      }
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+    }
+  };
+
+  const handleAssignProject = async () => {
+    if (!selectedInvoice) return;
+
+    setIsAssigning(true);
+    try {
+      const result = await assignProjectToInvoice(
+        selectedInvoice.id,
+        selectedProjectId && selectedProjectId !== "none" ? selectedProjectId : null
+      );
+      if (result.success) {
+        // Reload page or update invoice
+        window.location.reload();
+      } else {
+        alert(result.error || "Failed to assign project");
+      }
+    } catch (error) {
+      console.error("Failed to assign project:", error);
+      alert("Failed to assign project");
+    } finally {
+      setIsAssigning(false);
+      setProjectAssignDialogOpen(false);
+    }
+  };
+
+  const openAssignDialog = (invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+    setSelectedProjectId(invoice.projectId || "none");
+    setProjectAssignDialogOpen(true);
+  };
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
       case "paid":
@@ -123,6 +204,7 @@ export default function InvoiceList({
             <TableHead>Status</TableHead>
             <TableHead>Datum</TableHead>
             <TableHead>Type</TableHead>
+            <TableHead>Project</TableHead>
             <TableHead className="text-right">Acties</TableHead>
           </TableRow>
         </TableHeader>
@@ -158,8 +240,23 @@ export default function InvoiceList({
                   {invoice.subscription ? "Abonnement" : "Eenmalig"}
                 </Badge>
               </TableCell>
+              <TableCell>
+                {invoice.projectName ? (
+                  <span className="text-sm">{invoice.projectName}</span>
+                ) : (
+                  <span className="text-sm text-muted-foreground">Geen project</span>
+                )}
+              </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => openAssignDialog(invoice)}
+                    title="Project toewijzen"
+                  >
+                    <Link2 className="size-4" />
+                  </Button>
                   {invoice.status === "open" && invoice.hostedInvoiceUrl && (
                     <Button
                       variant="outline"
@@ -194,6 +291,53 @@ export default function InvoiceList({
           ))}
         </TableBody>
       </Table>
+
+      <Dialog open={projectAssignDialogOpen} onOpenChange={setProjectAssignDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Project Toewijzen</DialogTitle>
+            <DialogDescription>
+              Wijs een project toe aan deze factuur
+            </DialogDescription>
+          </DialogHeader>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Project</FieldLabel>
+              <Select
+                value={selectedProjectId}
+                onValueChange={setSelectedProjectId}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecteer een project" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Geen project</SelectItem>
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                Kies een project om aan deze factuur te koppelen
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
+          <div className="flex justify-end gap-2 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => setProjectAssignDialogOpen(false)}
+              disabled={isAssigning}
+            >
+              Annuleren
+            </Button>
+            <Button onClick={handleAssignProject} disabled={isAssigning}>
+              {isAssigning ? "Toewijzen..." : "Toewijzen"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

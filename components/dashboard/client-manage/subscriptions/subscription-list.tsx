@@ -1,5 +1,6 @@
 "use client";
 
+import React, { useState, useEffect } from "react";
 import {
   Table,
   TableBody,
@@ -10,8 +11,29 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CreditCard, ChevronDown, ChevronUp, Calendar } from "lucide-react";
-import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { ExternalLink, CreditCard, ChevronDown, ChevronUp, Calendar, Link2 } from "lucide-react";
+import { getUserProjects } from "@/app/actions/projects";
+import { assignProjectToSubscription } from "@/app/actions/subscriptions";
 
 export interface Subscription {
   id: string;
@@ -54,19 +76,76 @@ export interface Subscription {
     hostedInvoiceUrl: string | null;
   }>;
   metadata: Record<string, string>;
+  projectId?: string | null;
+  projectName?: string | null;
   customer: string;
 }
 
 interface SubscriptionListProps {
   subscriptions: Subscription[];
   isLoading?: boolean;
+  userId: string;
 }
 
 export default function SubscriptionList({
   subscriptions,
   isLoading = false,
+  userId,
 }: SubscriptionListProps) {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [projectAssignDialogOpen, setProjectAssignDialogOpen] = useState(false);
+  const [selectedSubscription, setSelectedSubscription] = useState<Subscription | null>(null);
+  const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [isAssigning, setIsAssigning] = useState(false);
+
+  // Load projects when dialog opens
+  useEffect(() => {
+    if (projectAssignDialogOpen && userId) {
+      loadProjects();
+    }
+  }, [projectAssignDialogOpen, userId]);
+
+  const loadProjects = async () => {
+    try {
+      const result = await getUserProjects(userId);
+      if (result.success && result.projects) {
+        setProjects(result.projects);
+      }
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+    }
+  };
+
+  const handleAssignProject = async () => {
+    if (!selectedSubscription) return;
+
+    setIsAssigning(true);
+    try {
+      const result = await assignProjectToSubscription(
+        selectedSubscription.id,
+        selectedProjectId && selectedProjectId !== "none" ? selectedProjectId : null
+      );
+      if (result.success) {
+        // Reload page or update subscription
+        window.location.reload();
+      } else {
+        alert(result.error || "Failed to assign project");
+      }
+    } catch (error) {
+      console.error("Failed to assign project:", error);
+      alert("Failed to assign project");
+    } finally {
+      setIsAssigning(false);
+      setProjectAssignDialogOpen(false);
+    }
+  };
+
+  const openAssignDialog = (subscription: Subscription) => {
+    setSelectedSubscription(subscription);
+    setSelectedProjectId(subscription.projectId || "none");
+    setProjectAssignDialogOpen(true);
+  };
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {
       case "active":
@@ -77,6 +156,8 @@ export default function SubscriptionList({
         return "destructive";
       case "canceled":
       case "unpaid":
+      case "incomplete":
+      case "incomplete_expired":
         return "outline";
       default:
         return "outline";
@@ -92,6 +173,9 @@ export default function SubscriptionList({
     }
     if (status === "past_due") {
       return "bg-red-500/10 text-red-700 border-red-500/20 dark:bg-red-500/20 dark:text-red-400";
+    }
+    if (status === "incomplete" || status === "incomplete_expired") {
+      return "bg-gray-500/10 text-gray-700 border-gray-500/20 dark:bg-gray-500/20 dark:text-gray-400";
     }
     return "";
   };
@@ -215,13 +299,14 @@ export default function SubscriptionList({
             <TableHead>Betaalmethode</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Huidige Periode</TableHead>
+            <TableHead>Project</TableHead>
             <TableHead className="text-right">Acties</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {subscriptions.map((subscription) => (
-            <>
-              <TableRow key={subscription.id}>
+            <React.Fragment key={subscription.id}>
+              <TableRow>
                 <TableCell>
                   {subscription.invoices.length > 0 && (
                     <Button
@@ -303,25 +388,42 @@ export default function SubscriptionList({
                     </span>
                   </div>
                 </TableCell>
+                <TableCell>
+                  {subscription.projectName ? (
+                    <span className="text-sm">{subscription.projectName}</span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">Geen project</span>
+                  )}
+                </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    asChild
-                  >
-                    <a
-                      href={`https://dashboard.stripe.com/subscriptions/${subscription.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openAssignDialog(subscription)}
+                      title="Project toewijzen"
                     >
-                      <ExternalLink className="size-4" />
-                    </a>
-                  </Button>
+                      <Link2 className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      asChild
+                    >
+                      <a
+                        href={`https://dashboard.stripe.com/subscriptions/${subscription.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink className="size-4" />
+                      </a>
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
               {expandedRows.has(subscription.id) && subscription.invoices.length > 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="bg-muted/50">
+                  <TableCell colSpan={9} className="bg-muted/50">
                     <div className="p-4">
                       <h4 className="font-semibold mb-3 flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
@@ -388,10 +490,57 @@ export default function SubscriptionList({
                   </TableCell>
                 </TableRow>
               )}
-            </>
+            </React.Fragment>
           ))}
         </TableBody>
       </Table>
+
+      <Dialog open={projectAssignDialogOpen} onOpenChange={setProjectAssignDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Project Toewijzen</DialogTitle>
+            <DialogDescription>
+              Wijs een project toe aan dit abonnement
+            </DialogDescription>
+          </DialogHeader>
+          <FieldGroup>
+            <Field>
+              <FieldLabel>Project</FieldLabel>
+              <Select
+                value={selectedProjectId}
+                onValueChange={setSelectedProjectId}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecteer een project" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Geen project</SelectItem>
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                Kies een project om aan dit abonnement te koppelen
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
+          <div className="flex justify-end gap-2 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => setProjectAssignDialogOpen(false)}
+              disabled={isAssigning}
+            >
+              Annuleren
+            </Button>
+            <Button onClick={handleAssignProject} disabled={isAssigning}>
+              {isAssigning ? "Toewijzen..." : "Toewijzen"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { IconDashboard, IconSettings, IconUser } from "@tabler/icons-react";
 import { DashboardSidebarType, Links } from ".";
-import { FileArchive, FileText, Users } from "lucide-react";
+import { FileArchive, FileText, Users, Receipt, CreditCard } from "lucide-react";
 
 type LinksList = Record<DashboardSidebarType, Links[]>;
 
@@ -10,6 +10,11 @@ export const linksList: LinksList = {
             label: "Dashboard",
             href: "/klant-portaal",
             icon: <IconDashboard />,
+        },
+        {
+            label: "Facturen & Abonnementen",
+            href: "/klant-portaal/facturen",
+            icon: <Receipt />,
         },
         {
             label: "Profiel",

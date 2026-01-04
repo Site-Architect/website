@@ -105,7 +105,7 @@ export default function SubscriptionManagement({
         </div>
       )}
 
-      <SubscriptionList subscriptions={subscriptions} isLoading={isLoading} />
+      <SubscriptionList subscriptions={subscriptions} isLoading={isLoading} userId={userId} />
 
       <SubscriptionDialog
         open={isDialogOpen}
