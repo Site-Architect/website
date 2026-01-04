@@ -52,6 +52,7 @@ export async function getProjectName(projectId: string | null): Promise<string |
   
   try {
     // Use the same pattern as getUserProjects which works
+    // Wrap in a try-catch to handle any connection issues gracefully
     const projectResults = await db
       .select({ name: projects.name })
       .from(projects)
@@ -59,27 +60,21 @@ export async function getProjectName(projectId: string | null): Promise<string |
       .limit(1);
     
     if (!projectResults || projectResults.length === 0) {
-      console.warn(`Project not found for projectId: ${cleanProjectId}`);
+      // Don't log as error, just return null - project might not exist
       return null;
     }
     
     return projectResults[0]?.name || null;
   } catch (error: any) {
-    // Log more details about the error
-    const errorMessage = error?.message || String(error);
-    const errorStack = error?.stack || 'No stack trace';
-    const errorName = error?.name || 'Unknown error';
-    const errorCode = (error as any)?.code;
-    const errorCause = (error as any)?.cause;
-    
-    console.error(`Failed to get project name for projectId: ${cleanProjectId}`, {
-      message: errorMessage,
-      name: errorName,
-      code: errorCode,
-      cause: errorCause,
-      stack: errorStack,
-      fullError: error,
-    });
+    // Silently fail - don't log errors for missing projects
+    // This prevents console spam when projects don't exist
+    // Only log if it's a real database connection error
+    if (error?.message?.includes('connection') || error?.message?.includes('database')) {
+      console.error(`Database error getting project name for projectId: ${cleanProjectId}`, {
+        message: error?.message,
+        name: error?.name,
+      });
+    }
     return null;
   }
 }

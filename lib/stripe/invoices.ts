@@ -17,7 +17,8 @@ export interface CreateOneTimeInvoiceParams {
 
 export interface CreateSubscriptionParams {
   customerId: string;
-  priceId: string;
+  priceId?: string; // For backward compatibility
+  priceIds?: string[]; // For multiple items
   metadata?: Record<string, string>;
 }
 
@@ -110,19 +111,28 @@ export async function createOneTimeInvoice(params: CreateOneTimeInvoiceParams) {
  * This allows the customer to add a payment method through Stripe's hosted checkout
  */
 export async function createSubscription(params: CreateSubscriptionParams): Promise<CreateSubscriptionResult> {
-  const { customerId, priceId, metadata } = params;
+  const { customerId, priceId, priceIds, metadata } = params;
+
+  // Support both single priceId (backward compatibility) and multiple priceIds
+  const prices = priceIds && priceIds.length > 0 
+    ? priceIds 
+    : priceId 
+    ? [priceId] 
+    : [];
+
+  if (prices.length === 0) {
+    throw new Error("At least one priceId or priceIds array is required");
+  }
 
   // Use Stripe Checkout Session to create the subscription
   // This allows the customer to add a payment method through Stripe's hosted form
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
     mode: 'subscription',
-    line_items: [
-      {
-        price: priceId,
-        quantity: 1,
-      },
-    ],
+    line_items: prices.map(price => ({
+      price: price,
+      quantity: 1,
+    })),
     subscription_data: {
       metadata: metadata || {},
     },

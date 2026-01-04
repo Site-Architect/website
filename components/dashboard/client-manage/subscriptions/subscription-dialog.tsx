@@ -125,10 +125,11 @@ export default function SubscriptionDialog({
         }
       }
 
-      // For subscriptions, use the first item
-      const firstItem = validItems[0];
-      const amountNum = parseFloat(firstItem.amount);
-      const description = firstItem.description.trim();
+      // Send all items to API
+      const items = validItems.map(item => ({
+        description: item.description.trim(),
+        amount: parseFloat(item.amount),
+      }));
 
       const response = await fetch("/api/invoices/subscription", {
         method: "POST",
@@ -137,8 +138,7 @@ export default function SubscriptionDialog({
         },
           body: JSON.stringify({
             userId,
-            amount: amountNum,
-            description,
+            items, // Send all items
             currency: "eur",
             interval,
             intervalCount: parseInt(intervalCount) || 1,

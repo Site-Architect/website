@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       userId,
       amount,
       description,
+      items, // Array of { description, amount }
       projectId,
       currency = "eur",
       interval = "month", // 'month' or 'year'
@@ -48,9 +49,14 @@ export async function POST(request: NextRequest) {
       sendEmail = true,
     } = body;
 
-    if (!userId || !amount || !description) {
+    // Support both old format (single amount/description) and new format (items array)
+    const subscriptionItems = items && Array.isArray(items) && items.length > 0
+      ? items
+      : [{ description, amount: parseFloat(amount) }];
+
+    if (!userId || subscriptionItems.length === 0) {
       return NextResponse.json(
-        { error: "userId, amount, and description are required" },
+        { error: "userId and at least one item (description and amount) are required" },
         { status: 400 }
       );
     }
@@ -75,27 +81,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Convert amount to cents
-    const amountInCents = Math.round(parseFloat(amount) * 100);
+    // Create prices for each item
+    const prices = await Promise.all(
+      subscriptionItems.map(async (item) => {
+        const amountInCents = Math.round(parseFloat(item.amount) * 100);
+        return await stripe.prices.create({
+          unit_amount: amountInCents,
+          currency: currency,
+          recurring: {
+            interval: interval as "month" | "year",
+            interval_count: intervalCount,
+          },
+          product_data: {
+            name: item.description,
+          },
+        });
+      })
+    );
 
-    // Create price in Stripe
-    const price = await stripe.prices.create({
-      unit_amount: amountInCents,
-      currency: currency,
-      recurring: {
-        interval: interval as "month" | "year",
-        interval_count: intervalCount,
-      },
-      product_data: {
-        name: description,
-      },
-    });
+    // Use first item's description for main description
+    const mainDescription = subscriptionItems[0].description;
 
     // Prepare metadata
     const metadata: Record<string, string> = {
       userId: userId,
       createdBy: authResult.session!.user.id,
-      description: description,
+      description: mainDescription,
     };
 
     // Add projectId to metadata if provided
@@ -103,20 +114,28 @@ export async function POST(request: NextRequest) {
       metadata.projectId = projectId;
     }
 
-    // Create subscription checkout session
-    // This will redirect the customer to Stripe Checkout to add payment method
+    // Create subscription checkout session with multiple line items
+    // This will redirect the customer to add payment method
     const checkoutResult = await createSubscription({
       customerId: userData.stripeCustomerId,
-      priceId: price.id,
+      priceIds: prices.map(p => p.id),
       metadata,
     });
 
     // Send email to customer with checkout link if requested
     if (sendEmail && checkoutResult.checkoutUrl) {
       try {
-        const amountFormatted = (amountInCents / 100).toFixed(2);
         const currencyUpper = currency.toUpperCase();
         const intervalText = interval === "month" ? "maandelijks" : interval === "year" ? "jaarlijks" : interval;
+        
+        // Format items for email
+        const emailItems = subscriptionItems.map(item => ({
+          description: item.description,
+          amount: parseFloat(item.amount).toFixed(2),
+        }));
+
+        // Calculate total
+        const totalAmount = subscriptionItems.reduce((sum, item) => sum + parseFloat(item.amount), 0);
 
         await resend.emails.send({
           from: "Site Architect <info@mail.sitearchitect.be>",
@@ -125,8 +144,9 @@ export async function POST(request: NextRequest) {
           react: SubscriptionSetupEmailTemplate({
             firstName: userData.name || "Klant",
             checkoutUrl: checkoutResult.checkoutUrl!,
-            description: description,
-            amount: amountFormatted,
+            description: mainDescription,
+            items: emailItems,
+            totalAmount: totalAmount.toFixed(2),
             currency: currencyUpper,
             interval: intervalText,
           }),
