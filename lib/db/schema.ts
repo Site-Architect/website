@@ -103,10 +103,56 @@ export const projects = sqliteTable("projects", {
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
+  storedDesign: text("stored_designs").default("[]"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
 });
+
+export const projectInvites = sqliteTable(
+  "project_invites",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    inviterEmail: text("inviter_email").notNull(),
+    inviteeEmail: text("invitee_email").notNull(),
+    status: text("status", { enum: ["pending", "accepted", "declined"] })
+      .notNull()
+      .default("pending"),
+    token: text("token").notNull().unique(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    acceptedAt: integer("accepted_at", { mode: "timestamp_ms" }),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("project_invites_projectId_idx").on(table.projectId),
+    index("project_invites_inviteeEmail_idx").on(table.inviteeEmail),
+    index("project_invites_token_idx").on(table.token),
+  ],
+);
+
+export const projectCollaborators = sqliteTable(
+  "project_collaborators",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userEmail: text("user_email").notNull(),
+    addedBy: text("added_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (table) => [
+    index("project_collaborators_projectId_idx").on(table.projectId),
+    index("project_collaborators_userEmail_idx").on(table.userEmail),
+  ],
+);
 
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),

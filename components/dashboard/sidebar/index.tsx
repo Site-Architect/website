@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
-import { ArrowLeftRight, LayoutDashboard } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { linksList } from "./links";
 import BackToDashboard from "./back-to-dashboard";
@@ -32,7 +32,19 @@ export function DashboardSidebar({children, role}: { children: React.ReactNode, 
         setLinks(linksList["admin"]);
         setType("admin");
       } else if (pathname.includes("/klant-portaal/project")) {
-        setLinks(linksList["project"]);
+        // Extract project ID from pathname
+        const projectIdMatch = pathname.match(/\/klant-portaal\/project\/([^/]+)/);
+        const projectId = projectIdMatch ? projectIdMatch[1] : "";
+        
+        console.log(projectId);
+
+        // Map project links with dynamic project ID
+        const projectLinks = linksList["project"].map(link => ({
+          ...link,
+          href: `/klant-portaal/project/${projectId}` + link.href,
+        }));
+        
+        setLinks(projectLinks);
         setType("project");
       } else {
         setType("user");
@@ -46,7 +58,7 @@ export function DashboardSidebar({children, role}: { children: React.ReactNode, 
           }]);
         }
       }
-    }, [pathname]);
+    }, [pathname, role]);
 
     return (
     <div

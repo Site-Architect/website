@@ -23,8 +23,9 @@ import { redirect } from "next/navigation";
 
 export function SignupForm({
   className,
+  redirect: redirectUrl,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { redirect?: string }) {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -56,7 +57,10 @@ export function SignupForm({
     })
 
     if (!error) {
-      redirect("/inloggen?email=" + email);
+      const loginRedirect = redirectUrl 
+        ? `/inloggen?email=${email}&redirect=${encodeURIComponent(redirectUrl)}`
+        : `/inloggen?email=${email}`;
+      redirect(loginRedirect);
     }
   }
 

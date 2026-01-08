@@ -22,36 +22,51 @@ import { authClient } from "@/lib/auth-client"
 import { useState } from "react";
 import { redirect } from "next/navigation";
 import { Loader } from "lucide-react";
+import { BetterAuthError } from "better-auth";
+
+const sendErrorMessage = (error: BetterAuthError, setErrorMessage: (message: string | null) => void) => {
+  const message = error.message;
+  setErrorMessage(message);
+}
 
 export function LoginForm({
   className,
   email,
+  redirect: redirectUrl,
   ...props
-}: React.ComponentProps<"div"> & { email?: string }) {
+}: React.ComponentProps<"div"> & { email?: string; redirect?: string }) {
 
   const [isLoading, setIsLoading] = useState<false | "google" | "email">(false);
-
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const callbackURL = redirectUrl || "/klant-portaal";
+  
   const signInGoogle = async () => {
+    setErrorMessage(null);
     setIsLoading("google");
     await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/klant-portaal",
+      callbackURL,
     })
     setIsLoading(false);
   }
 
   const signInEmail = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
+    setErrorMessage(null);
     setIsLoading("email");
-    const { data, error } = await authClient.signIn.email({
+    const { error } = await authClient.signIn.email({
       email: emailInput,
       password: passwordInput,
-      callbackURL: "/klant-portaal",
+      callbackURL,
     })
     setIsLoading(false);
 
-    if (!error) {
-      redirect("/klant-portaal");
+    if (error?.status !== 200) {
+      sendErrorMessage(error as unknown as BetterAuthError, setErrorMessage);
+    }
+
+    if (error?.status === 200) {
+      redirect(callbackURL);
     }
   }
 
@@ -108,6 +123,9 @@ export function LoginForm({
                 <Input id="password" type="password" required value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} />
               </Field>
               <Field>
+                {errorMessage && (
+                  <FieldDescription className="text-center text-destructive">{errorMessage}</FieldDescription>
+                )}
                 <Button disabled={isLoading !== false} onClick={signInEmail} className="cursor-pointer" type="submit">
                   {isLoading === "email" ? <Loader className="size-4 animate-spin" /> : "Login"}
                 </Button>
