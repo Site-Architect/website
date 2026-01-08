@@ -133,7 +133,8 @@ export default function InviteColleaguesContent({
       userEmail,
       userName,
       projectName,
-      collaboratorEmail
+      collaboratorEmail,
+      projectId
     );
 
     if (result.error) {
@@ -330,7 +331,7 @@ export default function InviteColleaguesContent({
               <div className="flex justify-center py-8">
                 <Loader2 className="size-6 animate-spin text-muted-foreground" />
               </div>
-            ) : invites.length === 0 ? (
+            ) : invites.filter(i => i.status === "pending").length === 0 ? (
               <p className="text-center text-muted-foreground py-8">
                 Geen openstaande uitnodigingen
               </p>
@@ -347,12 +348,17 @@ export default function InviteColleaguesContent({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invites.map((invite) => (
+                    {invites.filter(i => i.status === "pending").map((invite) => (
                       <TableRow key={invite.id}>
                         <TableCell className="font-medium">
                           {invite.inviteeEmail}
                         </TableCell>
-                        <TableCell>{getStatusBadge(invite.status)}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className="gap-1">
+                            <Clock className="size-3" />
+                            In afwachting
+                          </Badge>
+                        </TableCell>
                         <TableCell>{formatDate(invite.createdAt)}</TableCell>
                         <TableCell>
                           {new Date(invite.expiresAt) < new Date() ? (
@@ -362,17 +368,15 @@ export default function InviteColleaguesContent({
                           )}
                         </TableCell>
                         <TableCell className="text-right">
-                          {invite.status === "pending" && (
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => handleCancelInvite(invite.id)}
-                              className="gap-2"
-                            >
-                              <Trash2 className="size-4" />
-                              Intrekken
-                            </Button>
-                          )}
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleCancelInvite(invite.id)}
+                            className="gap-2"
+                          >
+                            <Trash2 className="size-4" />
+                            Intrekken
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}

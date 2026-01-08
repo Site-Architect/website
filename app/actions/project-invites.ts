@@ -178,13 +178,24 @@ export async function removeProjectCollaborator(
   removedByEmail: string,
   removedByName: string,
   projectName: string,
-  collaboratorEmail: string
+  collaboratorEmail: string,
+  projectId: string
 ) {
   try {
     // Delete collaborator
     await db
       .delete(projectCollaborators)
       .where(eq(projectCollaborators.id, collaboratorId));
+
+    // Also delete the corresponding invite
+    await db
+      .delete(projectInvites)
+      .where(
+        and(
+          eq(projectInvites.projectId, projectId),
+          eq(projectInvites.inviteeEmail, collaboratorEmail)
+        )
+      );
 
     // Send email notification
     await resend.emails.send({
