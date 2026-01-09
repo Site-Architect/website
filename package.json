@@ -11,6 +11,7 @@
   "dependencies": {
     "@daveyplate/better-auth-ui": "daveyplate/better-auth-ui",
     "@libsql/client": "^0.15.15",
+    "@measured/puck": "^0.20.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@radix-ui/react-dialog": "^1.1.15",
@@ -25,6 +26,7 @@
     "better-auth": "^1.4.9",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "color": "^5.0.3",
     "dotenv": "^17.2.3",
     "drizzle-orm": "^0.45.1",
     "framer-motion": "^12.23.26",
@@ -32,6 +34,7 @@
     "motion": "^12.23.26",
     "next": "16.1.1",
     "pinata": "^2.5.2",
+    "radix-ui": "^1.4.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "resend": "^6.6.0",

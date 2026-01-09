@@ -2,8 +2,9 @@
 
 import { Project } from ".";
 import { motion } from "framer-motion";
-import { Calendar, ExternalLink } from "lucide-react";
+import { Calendar, ExternalLink, Users } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 
 export default function ProjectCard({
     project
@@ -34,7 +35,15 @@ export default function ProjectCard({
             className="w-full flex flex-col justify-between bg-[var(--dashboard-card)] shadow-md rounded-lg border-[var(--dashboard-card-border)] p-4 space-y-4 hover:border-primary/50 transition-colors"
         >
             <div className="space-y-2">
-                <h3 className="text-xl font-semibold text-foreground">{project.name}</h3>
+                <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xl font-semibold text-foreground">{project.name}</h3>
+                    {project.isInvited && (
+                        <Badge variant="secondary" className="gap-1 text-xs">
+                            <Users className="size-3" />
+                            Uitgenodigd
+                        </Badge>
+                    )}
+                </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="size-4" />
                     <span>

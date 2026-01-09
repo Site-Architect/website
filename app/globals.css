@@ -161,3 +161,196 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Puck Editor Styles */
+.puck-editor-container {
+  height: 100vh;
+  width: 100%;
+}
+
+/* Override Puck scrollbar for better UX */
+.puck-editor-container ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.puck-editor-container ::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.puck-editor-container ::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.puck-editor-container ::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}
+
+/* ============================================
+   PUCK DROPZONE STYLING
+   ============================================ */
+
+/* Basis styling voor lege slots - duidelijke dropzone indicator */
+[data-puck-slot]:empty {
+  min-height: 60px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f8fafc 25%, #f1f5f9 25%, #f1f5f9 50%, #f8fafc 50%, #f8fafc 75%, #f1f5f9 75%);
+  background-size: 20px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+[data-puck-slot]:empty::after {
+  content: "Sleep component hierheen";
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Hover state voor dropzones */
+[data-puck-slot]:empty:hover {
+  border-color: #6366f1;
+  background: linear-gradient(135deg, #eef2ff 25%, #e0e7ff 25%, #e0e7ff 50%, #eef2ff 50%, #eef2ff 75%, #e0e7ff 75%);
+  background-size: 20px 20px;
+}
+
+[data-puck-slot]:empty:hover::after {
+  color: #6366f1;
+}
+
+/* Container die een slot bevat - dikkere outline wanneer geselecteerd */
+.puck-dropzone-container {
+  position: relative;
+}
+
+/* Styling voor geselecteerde componenten in de editor */
+[data-puck-component]:hover {
+  outline: 2px solid #6366f1 !important;
+  outline-offset: 2px;
+}
+
+/* Flex container dropzone styling */
+.puck-dropzone-container [data-puck-slot]:empty {
+  flex: 1;
+  min-width: 100px;
+}
+
+/* Grid/Columns dropzone children */
+.grid [data-puck-slot]:empty,
+[class*="grid-cols"] [data-puck-slot]:empty {
+  min-height: 80px;
+}
+
+/* Active drag indicator */
+[data-puck-slot][data-puck-dragging-over="true"] {
+  border-color: #22c55e !important;
+  background: linear-gradient(135deg, #f0fdf4 25%, #dcfce7 25%, #dcfce7 50%, #f0fdf4 50%, #f0fdf4 75%, #dcfce7 75%) !important;
+  background-size: 20px 20px !important;
+}
+
+[data-puck-slot][data-puck-dragging-over="true"]::after {
+  content: "Laat hier los" !important;
+  color: #22c55e !important;
+}
+
+/* ============================================
+   PUCK SIDEBAR STYLING
+   ============================================ */
+
+/* Change breadcrumb text to "Styling" with semibold */
+[class*="SidebarSection-breadcrumbs"] button,
+[class*="_SidebarSection-breadcrumbs"] button {
+  font-size: 0 !important;
+}
+
+[class*="SidebarSection-breadcrumbs"] button::after,
+[class*="_SidebarSection-breadcrumbs"] button::after {
+  content: "Styling" !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* Category headers - visible and clear */
+[class*="ComponentList-title"],
+[class*="_ComponentList-title"] {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.03em !important;
+  color: var(--foreground) !important;
+  padding: 14px 12px 8px !important;
+  margin: 0 !important;
+}
+
+/* Drawer items - very compact */
+[class*="Drawer-item"],
+[class*="_Drawer-item"],
+[class*="DrawerItem"],
+[class*="_DrawerItem"] {
+  font-size: 12px !important;
+  padding: 4px 8px !important;
+  margin: 0 4px !important;
+  border-radius: 4px !important;
+  min-height: 28px !important;
+  background: transparent !important;
+}
+
+[class*="Drawer-item"]:hover,
+[class*="_Drawer-item"]:hover,
+[class*="DrawerItem"]:hover,
+[class*="_DrawerItem"]:hover {
+  background: var(--muted) !important;
+}
+
+/* Drawer item text */
+[class*="Drawer-item"] span,
+[class*="_Drawer-item"] span,
+[class*="DrawerItem"] span,
+[class*="_DrawerItem"] span {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+
+/* Component list wrapper - tighter spacing */
+[class*="ComponentList"],
+[class*="_ComponentList"] {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+/* Drawer container - no gap (items handle their own spacing) */
+[class*="_DrawerItem"] {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+
+[class^="_Drawer_pl7z0_1"] {
+  margin-top: 10px !important;
+  gap: 4px !important;
+}
+
+/* Override nested drawer gap */
+.puck-components-wrapper [class^="_Drawer_"] [class^="_Drawer_"] {
+  gap: 2px !important;
+}
+
+/* Custom drawer styling */
+.puck-custom-drawer {
+  position: relative;
+}
+
+/* Remove extra padding from components wrapper */
+.puck-components-wrapper {
+  padding: 0 !important;
+}
+
+.puck-components-wrapper > div {
+  padding: 2px 0 !important;
+}
