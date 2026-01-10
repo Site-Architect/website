@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState, useTransition } from "react";
 import PageCard from "./page-card";
 import AddPageCard from "./add-page-card";
 import CreatePageDialog from "./create-page-dialog";
 import EmptyState from "./empty-state";
 import type { DesignerPage, CreatePageData } from "./types";
+import { createProjectPage, deleteProjectPage } from "@/app/actions/project-pages";
 
 interface PageListProps {
   initialPages: DesignerPage[];
@@ -17,24 +16,37 @@ interface PageListProps {
 export default function PageList({ initialPages, projectId }: PageListProps) {
   const [pages, setPages] = useState<DesignerPage[]>(initialPages);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const handleCreatePage = (data: CreatePageData) => {
-    // TODO: Implementeer API call om pagina aan te maken
-    const newPage: DesignerPage = {
-      id: Date.now().toString(),
-      name: data.name,
-      slug: data.slug,
-      isHome: pages.length === 0,
-      updatedAt: new Date(),
-      projectId,
+  const handleCreatePage = async (data: CreatePageData) => {
+    const res = await createProjectPage(projectId, data.name, data.slug);
+    if (!res.success || !res.page) {
+      // TODO: toast
+      console.error(res.error ?? "Failed to create page");
+      return;
+    }
+
+    const created: DesignerPage = {
+      id: res.page.id,
+      name: res.page.name,
+      slug: res.page.slug,
+      isHome: res.page.isHome,
+      updatedAt: res.page.updatedAt,
+      projectId: res.page.projectId,
     };
-    
-    setPages([...pages, newPage]);
+
+    setPages((prev) => [created, ...prev]);
   };
 
   const handleDeletePage = (pageId: string) => {
-    // TODO: Implementeer API call om pagina te verwijderen
-    setPages(pages.filter(p => p.id !== pageId));
+    startTransition(async () => {
+      const res = await deleteProjectPage(projectId, pageId);
+      if (!res.success) {
+        console.error(res.error ?? "Failed to delete page");
+        return;
+      }
+      setPages((prev) => prev.filter((p) => p.id !== pageId));
+    });
   };
 
   if (pages.length === 0) {
@@ -57,7 +69,7 @@ export default function PageList({ initialPages, projectId }: PageListProps) {
           <PageCard
             key={page.id}
             page={page}
-            onDelete={handleDeletePage}
+            onDelete={isPending ? undefined : handleDeletePage}
           />
         ))}
         <AddPageCard onClick={() => setIsDialogOpen(true)} />

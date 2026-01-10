@@ -15,6 +15,7 @@ import {
   CardBlock,
 } from "@/components/pre-build";
 import { ColorField } from "./custom-fields";
+import { ImageUploadField } from "./custom-fields/image-upload-field";
 
 // ============================================
 // HELPER FUNCTIONS - Always return valid values
@@ -823,7 +824,7 @@ export const config: Config = {
     ImageBlock: {
       label: "Afbeelding",
       fields: {
-        src: { type: "text", label: "URL" },
+        src: { ...ImageUploadField, label: "Afbeelding" },
         alt: { type: "text", label: "Alt tekst" },
         objectFit: {
           type: "select",

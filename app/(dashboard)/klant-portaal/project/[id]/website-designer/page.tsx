@@ -1,13 +1,9 @@
-import Title from "@/components/dashboard/title";
 import PageList from "@/components/dashboard/website-designer/page-list";
 import type { DesignerPage } from "@/components/dashboard/website-designer/types";
-
-// Mock data - vervang later met database fetch
-const mockPages: DesignerPage[] = [
-  { id: "1", name: "Home", slug: "home", isHome: true, updatedAt: new Date(), projectId: "" },
-  { id: "2", name: "Over ons", slug: "over-ons", isHome: false, updatedAt: new Date(), projectId: "" },
-  { id: "3", name: "Contact", slug: "contact", isHome: false, updatedAt: new Date(), projectId: "" },
-];
+import { db } from "@/lib/db";
+import { projectPages } from "@/lib/db/schema";
+import { eq, desc } from "drizzle-orm";
+import Title from "@/components/dashboard/title";
 
 export default async function WebsiteDesignerPage({ 
   params 
@@ -16,10 +12,20 @@ export default async function WebsiteDesignerPage({
 }) {
   const { id } = await params;
 
-  // TODO: Fetch pages from database
-  // const pages = await db.select().from(designerPages).where(eq(designerPages.projectId, id));
-  
-  const pages = mockPages.map(page => ({ ...page, projectId: id }));
+  const rows = await db
+    .select()
+    .from(projectPages)
+    .where(eq(projectPages.projectId, id))
+    .orderBy(desc(projectPages.updatedAt));
+
+  const pages: DesignerPage[] = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    isHome: row.isHome,
+    updatedAt: row.updatedAt,
+    projectId: row.projectId,
+  }));
 
   return (
     <div className="space-y-6 max-w-5xl">

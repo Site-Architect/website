@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export type Role = "user" | "admin" | "developer";
 
@@ -109,6 +109,31 @@ export const projects = sqliteTable("projects", {
     .notNull(),
 });
 
+export const projectPages = sqliteTable(
+  "project_pages",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    isHome: integer("is_home", { mode: "boolean" }).default(false).notNull(),
+    // Puck data JSON
+    data: text("data").notNull().default('{"content":[],"root":{}}'),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("project_pages_projectId_idx").on(table.projectId),
+    uniqueIndex("project_pages_projectId_slug_uq").on(table.projectId, table.slug),
+  ],
+);
+
 export const projectInvites = sqliteTable(
   "project_invites",
   {
@@ -157,6 +182,19 @@ export const projectCollaborators = sqliteTable(
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
+}));
+
+export const projectsRelations = relations(projects, ({ many }) => ({
+  pages: many(projectPages),
+  invites: many(projectInvites),
+  collaborators: many(projectCollaborators),
+}));
+
+export const projectPagesRelations = relations(projectPages, ({ one }) => ({
+  project: one(projects, {
+    fields: [projectPages.projectId],
+    references: [projects.id],
+  }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({

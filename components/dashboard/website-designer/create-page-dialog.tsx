@@ -15,7 +15,7 @@ import type { CreatePageData } from "./types";
 interface CreatePageDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (data: CreatePageData) => void;
+  onSubmit: (data: CreatePageData) => void | Promise<void>;
 }
 
 function generateSlug(name: string): string {
@@ -25,14 +25,19 @@ function generateSlug(name: string): string {
 export default function CreatePageDialog({ open, onOpenChange, onSubmit }: CreatePageDialogProps) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim()) return;
     
     const finalSlug = slug.trim() || generateSlug(name);
-    onSubmit({ name, slug: finalSlug });
-    
-    // Reset form
+    setIsSaving(true);
+    try {
+      await onSubmit({ name, slug: finalSlug });
+    } finally {
+      setIsSaving(false);
+    }
+
     setName("");
     setSlug("");
     onOpenChange(false);
@@ -78,8 +83,8 @@ export default function CreatePageDialog({ open, onOpenChange, onSubmit }: Creat
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Annuleren
             </Button>
-            <Button onClick={handleSubmit} disabled={!name.trim()}>
-              Aanmaken
+            <Button onClick={handleSubmit} disabled={!name.trim() || isSaving}>
+              {isSaving ? "Aanmaken..." : "Aanmaken"}
             </Button>
           </div>
         </div>
