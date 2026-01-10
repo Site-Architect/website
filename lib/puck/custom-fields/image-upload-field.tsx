@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 import type { CustomField } from "@measured/puck";
 
-type ImageUploadFieldProps = {
-  label?: string;
-};
-
-export const ImageUploadField: CustomField<string, ImageUploadFieldProps> = {
+export const ImageUploadField: CustomField<string | undefined> = {
   type: "custom",
   render: ({ value, onChange, field }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -100,7 +97,7 @@ export const ImageUploadField: CustomField<string, ImageUploadFieldProps> = {
       }
     };
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
       if (isUploading) return;
       const file = e.target.files?.[0];
       if (!file) return;

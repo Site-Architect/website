@@ -1,20 +1,22 @@
 "use client";
 
 import type { Config, Data } from "@measured/puck";
-import {
-  ContainerBlock,
-  GridBlock,
-  Columns2Block,
-  Columns3Block,
-  SpacerBlock,
-  DividerBlock,
-  HeadingBlock,
-  TextBlock,
-  ListBlock,
-  ImageBlock,
-  CardBlock,
-} from "@/components/pre-build";
-import { ColorField } from "./custom-fields";
+import { 
+  ColorField, 
+  SpacingField, 
+  BorderField, 
+  PositionField, 
+  AlignRadioField,
+  DirectionRadioField,
+  BooleanRadioField,
+  ColumnsRadioField,
+  ListTypeRadioField,
+  DividerStyleRadioField,
+  ButtonSizeRadioField,
+  type SpacingValue, 
+  type BorderValue, 
+  type PositionValue 
+} from "./custom-fields";
 import { ImageUploadField } from "./custom-fields/image-upload-field";
 
 // ============================================
@@ -28,6 +30,13 @@ const toPx = (value?: string): number => {
     "8": 32, "10": 40, "12": 48, "16": 64, "20": 80, "24": 96,
   };
   return map[value ?? "0"] ?? 0;
+};
+
+// Max width to CSS value
+const toMaxWidth = (value?: string): string | undefined => {
+  if (!value || value === "none") return undefined;
+  if (value === "full") return "100%";
+  return `${value}px`;
 };
 
 // Border radius to CSS value
@@ -84,16 +93,59 @@ const toShadow = (value?: string): string => {
   return map[value ?? "none"] ?? "none";
 };
 
-// Border width to CSS value
-const toBorderWidth = (value?: string): string => {
-  if (!value || value === "0") return "0";
-  if (value === "1") return "1px";
-  return `${value}px`;
-};
-
 // Safe color value
 const toColor = (value?: string, fallback = "#000000"): string => {
   return value && value.trim() !== "" ? value : fallback;
+};
+
+// Helper to get border style from BorderValue
+const getBorderStyles = (border?: BorderValue) => {
+  const b = border || { top: "0", right: "0", bottom: "0", left: "0", color: "#e5e7eb", radius: "none" };
+  const bc = toColor(b.color, "#e5e7eb");
+  return {
+    borderTop: b.top && b.top !== "0" ? `${b.top}px solid ${bc}` : "none",
+    borderRight: b.right && b.right !== "0" ? `${b.right}px solid ${bc}` : "none",
+    borderBottom: b.bottom && b.bottom !== "0" ? `${b.bottom}px solid ${bc}` : "none",
+    borderLeft: b.left && b.left !== "0" ? `${b.left}px solid ${bc}` : "none",
+    borderRadius: toRadius(b.radius),
+  };
+};
+
+// Helper to get spacing style
+const getSpacingStyles = (spacing?: SpacingValue, prefix: "padding" | "margin" = "padding") => {
+  const s = spacing || { top: "0", right: "0", bottom: "0", left: "0" };
+  return {
+    [`${prefix}Top`]: toPx(s.top),
+    [`${prefix}Right`]: toPx(s.right),
+    [`${prefix}Bottom`]: toPx(s.bottom),
+    [`${prefix}Left`]: toPx(s.left),
+  };
+};
+
+// Helper to get position/alignment styles
+const getPositionStyles = (position?: PositionValue, margin?: SpacingValue) => {
+  const p = position || { align: "left", maxWidth: "none" };
+  const m = margin || { top: "0", right: "0", bottom: "0", left: "0" };
+  
+  return {
+    maxWidth: toMaxWidth(p.maxWidth),
+    marginTop: toPx(m.top),
+    marginBottom: toPx(m.bottom),
+    marginLeft: p.align === "center" || p.align === "right" ? "auto" : toPx(m.left),
+    marginRight: p.align === "center" ? "auto" : toPx(m.right),
+  };
+};
+
+type PageBackgroundSize = "cover" | "contain" | "auto";
+type PageBackgroundRepeat = "no-repeat" | "repeat" | "repeat-x" | "repeat-y";
+type PageBackgroundPosition = "center" | "top" | "bottom" | "left" | "right";
+
+type RootProps = {
+  backgroundColor?: string;
+  backgroundImage?: string;
+  backgroundSize?: PageBackgroundSize;
+  backgroundRepeat?: PageBackgroundRepeat;
+  backgroundPosition?: PageBackgroundPosition;
 };
 
 // ============================================
@@ -115,24 +167,6 @@ const spacingOptions = [
   { label: "96px", value: "24" },
 ];
 
-const borderWidthOptions = [
-  { label: "Geen", value: "0" },
-  { label: "1px", value: "1" },
-  { label: "2px", value: "2" },
-  { label: "4px", value: "4" },
-  { label: "8px", value: "8" },
-];
-
-const borderRadiusOptions = [
-  { label: "Geen", value: "none" },
-  { label: "Klein", value: "sm" },
-  { label: "Medium", value: "md" },
-  { label: "Groot", value: "lg" },
-  { label: "Extra groot", value: "xl" },
-  { label: "2XL", value: "2xl" },
-  { label: "Rond", value: "full" },
-];
-
 const fontSizeOptions = [
   { label: "Extra klein", value: "xs" },
   { label: "Klein", value: "sm" },
@@ -152,12 +186,6 @@ const fontWeightOptions = [
   { label: "Bold", value: "bold" },
 ];
 
-const alignOptions = [
-  { label: "Links", value: "left" },
-  { label: "Midden", value: "center" },
-  { label: "Rechts", value: "right" },
-];
-
 const gridAlignOptions = [
   { label: "Start", value: "start" },
   { label: "Midden", value: "center" },
@@ -165,14 +193,32 @@ const gridAlignOptions = [
   { label: "Uitrekken", value: "stretch" },
 ];
 
+const borderRadiusOptions = [
+  { label: "Geen", value: "none" },
+  { label: "Klein", value: "sm" },
+  { label: "Medium", value: "md" },
+  { label: "Groot", value: "lg" },
+  { label: "Extra groot", value: "xl" },
+  { label: "2XL", value: "2xl" },
+  { label: "Rond", value: "full" },
+];
+
+// ============================================
+// DEFAULT VALUES
+// ============================================
+const defaultPadding: SpacingValue = { top: "4", right: "4", bottom: "4", left: "4" };
+const defaultMargin: SpacingValue = { top: "0", right: "0", bottom: "0", left: "0" };
+const defaultBorder: BorderValue = { top: "0", right: "0", bottom: "0", left: "0", color: "#e5e7eb", radius: "none" };
+const defaultPosition: PositionValue = { align: "left", maxWidth: "none" };
+
 // ============================================
 // PUCK CONFIGURATION
 // ============================================
-export const config: Config = {
+export const config: Config<any, RootProps> = {
   categories: {
     containers: {
       title: "Containers & Layout",
-      components: ["ContainerBlock", "GridBlock", "Columns2Block", "Columns3Block", "FlexBlock", "CardBlock"],
+      components: ["ContainerBlock", "GridBlock", "FlexBlock", "CardBlock"],
     },
     spacing: {
       title: "Spacing",
@@ -192,6 +238,70 @@ export const config: Config = {
     },
   },
 
+  root: {
+    fields: {
+      backgroundColor: { ...ColorField, label: "Pagina achtergrondkleur" },
+      backgroundImage: { type: "text", label: "Pagina achtergrondafbeelding (URL)" },
+      backgroundSize: {
+        type: "select",
+        label: "Achtergrondafbeelding: grootte",
+        options: [
+          { label: "Cover", value: "cover" },
+          { label: "Contain", value: "contain" },
+          { label: "Auto", value: "auto" },
+        ],
+      },
+      backgroundRepeat: {
+        type: "select",
+        label: "Achtergrondafbeelding: herhalen",
+        options: [
+          { label: "Niet herhalen", value: "no-repeat" },
+          { label: "Herhalen", value: "repeat" },
+          { label: "Horizontaal", value: "repeat-x" },
+          { label: "Verticaal", value: "repeat-y" },
+        ],
+      },
+      backgroundPosition: {
+        type: "select",
+        label: "Achtergrondafbeelding: positie",
+        options: [
+          { label: "Midden", value: "center" },
+          { label: "Boven", value: "top" },
+          { label: "Onder", value: "bottom" },
+          { label: "Links", value: "left" },
+          { label: "Rechts", value: "right" },
+        ],
+      },
+    },
+    defaultProps: {
+      backgroundColor: "transparent",
+      backgroundImage: "",
+      backgroundSize: "cover",
+      backgroundRepeat: "no-repeat",
+      backgroundPosition: "center",
+    },
+    render: (props: any) => {
+      const { children, backgroundColor, backgroundImage, backgroundSize, backgroundRepeat, backgroundPosition } = props;
+      const image = (backgroundImage ?? "").trim();
+      const hasImage = image.length > 0;
+
+      return (
+        <div
+          style={{
+            minHeight: "100vh",
+            backgroundColor: toColor(backgroundColor, "transparent"),
+            backgroundImage: hasImage ? `url(${image})` : undefined,
+            backgroundSize: hasImage ? backgroundSize ?? "cover" : undefined,
+            backgroundRepeat: hasImage ? backgroundRepeat ?? "no-repeat" : undefined,
+            backgroundPosition: hasImage ? backgroundPosition ?? "center" : undefined,
+          }}
+        >
+          {children}
+        </div>
+      );
+    },
+  },
+
   components: {
     // ============================================
     // CONTAINERS & LAYOUT
@@ -200,33 +310,25 @@ export const config: Config = {
       label: "Container",
       fields: {
         content: { type: "slot" },
-        padding: { type: "select", label: "Padding", options: spacingOptions },
-        margin: { type: "select", label: "Marge", options: spacingOptions },
-        align: { type: "radio", label: "Positie", options: alignOptions },
+        position: { ...PositionField, label: "Positie & Breedte" },
+        padding: { ...SpacingField, label: "Padding" },
+        margin: { ...SpacingField, label: "Marge" },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
-        borderWidth: { type: "select", label: "Rand", options: borderWidthOptions },
-        borderColor: { ...ColorField, label: "Randkleur" },
-        borderRadius: { type: "select", label: "Hoeken", options: borderRadiusOptions },
+        border: { ...BorderField, label: "Rand" },
       },
       defaultProps: {
-        padding: "4",
-        margin: "0",
-        align: "left",
+        position: defaultPosition,
+        padding: defaultPadding,
+        margin: defaultMargin,
         backgroundColor: "transparent",
-        borderWidth: "0",
-        borderColor: "#e5e7eb",
-        borderRadius: "none",
+        border: defaultBorder,
       },
-      render: ({ content: Content, padding, margin, align, backgroundColor, borderWidth, borderColor, borderRadius }) => (
+      render: ({ content: Content, position, padding, margin, backgroundColor, border }) => (
         <div style={{
-          padding: toPx(padding),
-          marginTop: toPx(margin),
-          marginBottom: toPx(margin),
-          marginLeft: align === "center" || align === "right" ? "auto" : undefined,
-          marginRight: align === "center" ? "auto" : undefined,
+          ...getSpacingStyles(padding, "padding"),
+          ...getPositionStyles(position, margin),
           backgroundColor: toColor(backgroundColor, "transparent"),
-          border: `${toBorderWidth(borderWidth)} solid ${toColor(borderColor, "#e5e7eb")}`,
-          borderRadius: toRadius(borderRadius),
+          ...getBorderStyles(border),
         }}>
           <Content />
         </div>
@@ -240,156 +342,52 @@ export const config: Config = {
         col2: { type: "slot", label: "Kolom 2" },
         col3: { type: "slot", label: "Kolom 3" },
         col4: { type: "slot", label: "Kolom 4" },
-        columns: {
-          type: "radio",
-          label: "Kolommen",
-          options: [
-            { label: "2", value: "2" },
-            { label: "3", value: "3" },
-            { label: "4", value: "4" },
-          ],
-        },
+        columns: { ...ColumnsRadioField, label: "Kolommen" },
         gap: { type: "select", label: "Ruimte", options: spacingOptions },
-        padding: { type: "select", label: "Padding", options: spacingOptions },
+        position: { ...PositionField, label: "Positie & Breedte" },
+        padding: { ...SpacingField, label: "Padding" },
+        margin: { ...SpacingField, label: "Marge" },
         alignItems: { type: "select", label: "Verticaal centreren", options: gridAlignOptions },
         justifyItems: { type: "select", label: "Horizontaal centreren", options: gridAlignOptions },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
+        border: { ...BorderField, label: "Rand" },
       },
       defaultProps: {
         columns: "2",
         gap: "4",
-        padding: "0",
+        position: defaultPosition,
+        padding: { top: "0", right: "0", bottom: "0", left: "0" },
+        margin: defaultMargin,
         alignItems: "stretch",
         justifyItems: "stretch",
         backgroundColor: "transparent",
+        border: defaultBorder,
       },
-      render: ({ col1: Col1, col2: Col2, col3: Col3, col4: Col4, columns = "2", gap, padding, alignItems = "stretch", justifyItems = "stretch", backgroundColor }) => (
+      render: ({ col1: Col1, col2: Col2, col3: Col3, col4: Col4, columns = "2", gap, position, padding, margin, alignItems = "stretch", justifyItems = "stretch", backgroundColor, border }) => (
         <div style={{
           display: "grid",
           gridTemplateColumns: `repeat(${columns}, 1fr)`,
           gap: toPx(gap),
-          padding: toPx(padding),
+          ...getSpacingStyles(padding, "padding"),
+          ...getPositionStyles(position, margin),
           alignItems,
           justifyItems,
           backgroundColor: toColor(backgroundColor, "transparent"),
+          ...getBorderStyles(border),
         }}>
-          <div><Col1 /></div>
-          <div><Col2 /></div>
-          {(columns === "3" || columns === "4") && <div><Col3 /></div>}
-          {columns === "4" && <div><Col4 /></div>}
+          <Col1 />
+          <Col2 />
+          {(columns === "3" || columns === "4") && <Col3 />}
+          {columns === "4" && <Col4 />}
         </div>
       ),
-    },
-
-    Columns2Block: {
-      label: "2 Kolommen",
-      fields: {
-        left: { type: "slot", label: "Links" },
-        right: { type: "slot", label: "Rechts" },
-        layout: {
-          type: "radio",
-          label: "Verdeling",
-          options: [
-            { label: "50/50", value: "1/1" },
-            { label: "33/66", value: "1/2" },
-            { label: "66/33", value: "2/1" },
-          ],
-        },
-        gap: { type: "select", label: "Ruimte", options: spacingOptions },
-        padding: { type: "select", label: "Padding", options: spacingOptions },
-        alignItems: { type: "select", label: "Verticaal centreren", options: gridAlignOptions },
-        justifyItems: { type: "select", label: "Horizontaal centreren", options: gridAlignOptions },
-        backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
-      },
-      defaultProps: {
-        layout: "1/1",
-        gap: "4",
-        padding: "0",
-        alignItems: "stretch",
-        justifyItems: "stretch",
-        backgroundColor: "transparent",
-      },
-      render: ({ left: Left, right: Right, layout = "1/1", gap, padding, alignItems = "stretch", justifyItems = "stretch", backgroundColor }) => {
-        const layoutMap: Record<string, string> = { "1/1": "1fr 1fr", "1/2": "1fr 2fr", "2/1": "2fr 1fr" };
-        return (
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: layoutMap[layout] ?? "1fr 1fr",
-            gap: toPx(gap),
-            padding: toPx(padding),
-            alignItems,
-            justifyItems,
-            backgroundColor: toColor(backgroundColor, "transparent"),
-          }}>
-            <div><Left /></div>
-            <div><Right /></div>
-          </div>
-        );
-      },
-    },
-
-    Columns3Block: {
-      label: "3 Kolommen",
-      fields: {
-        left: { type: "slot", label: "Links" },
-        center: { type: "slot", label: "Midden" },
-        right: { type: "slot", label: "Rechts" },
-        layout: {
-          type: "radio",
-          label: "Verdeling",
-          options: [
-            { label: "33/33/33", value: "1/1/1" },
-            { label: "25/50/25", value: "1/2/1" },
-            { label: "50/25/25", value: "2/1/1" },
-            { label: "25/25/50", value: "1/1/2" },
-          ],
-        },
-        gap: { type: "select", label: "Ruimte", options: spacingOptions },
-        padding: { type: "select", label: "Padding", options: spacingOptions },
-        alignItems: { type: "select", label: "Verticaal centreren", options: gridAlignOptions },
-        justifyItems: { type: "select", label: "Horizontaal centreren", options: gridAlignOptions },
-        backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
-      },
-      defaultProps: {
-        layout: "1/1/1",
-        gap: "4",
-        padding: "0",
-        alignItems: "stretch",
-        justifyItems: "stretch",
-        backgroundColor: "transparent",
-      },
-      render: ({ left: Left, center: Center, right: Right, layout = "1/1/1", gap, padding, alignItems = "stretch", justifyItems = "stretch", backgroundColor }) => {
-        const layoutMap: Record<string, string> = { "1/1/1": "1fr 1fr 1fr", "1/2/1": "1fr 2fr 1fr", "2/1/1": "2fr 1fr 1fr", "1/1/2": "1fr 1fr 2fr" };
-        return (
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: layoutMap[layout] ?? "1fr 1fr 1fr",
-            gap: toPx(gap),
-            padding: toPx(padding),
-            alignItems,
-            justifyItems,
-            backgroundColor: toColor(backgroundColor, "transparent"),
-          }}>
-            <div><Left /></div>
-            <div><Center /></div>
-            <div><Right /></div>
-          </div>
-        );
-      },
     },
 
     FlexBlock: {
       label: "Flex",
       fields: {
         items: { type: "slot" },
-        direction: {
-          type: "radio",
-          label: "Richting",
-          options: [
-            { label: "Horizontaal", value: "row" },
-            { label: "Verticaal", value: "column" },
-          ],
-        },
+        direction: { ...DirectionRadioField, label: "Richting" },
         justify: {
           type: "select",
           label: "Horizontaal",
@@ -412,9 +410,12 @@ export const config: Config = {
           ],
         },
         gap: { type: "select", label: "Ruimte", options: spacingOptions },
-        wrap: { type: "radio", label: "Wrap", options: [{ label: "Ja", value: true }, { label: "Nee", value: false }] },
-        padding: { type: "select", label: "Padding", options: spacingOptions },
+        wrap: { ...BooleanRadioField, label: "Wrap" },
+        position: { ...PositionField, label: "Positie & Breedte" },
+        padding: { ...SpacingField, label: "Padding" },
+        margin: { ...SpacingField, label: "Marge" },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
+        border: { ...BorderField, label: "Rand" },
       },
       defaultProps: {
         direction: "row",
@@ -422,10 +423,13 @@ export const config: Config = {
         alignItems: "center",
         gap: "4",
         wrap: false,
-        padding: "0",
+        position: defaultPosition,
+        padding: { top: "0", right: "0", bottom: "0", left: "0" },
+        margin: defaultMargin,
         backgroundColor: "transparent",
+        border: defaultBorder,
       },
-      render: ({ items: Items, direction = "row", justify = "flex-start", alignItems = "center", gap, wrap = false, padding, backgroundColor }) => (
+      render: ({ items: Items, direction = "row", justify = "flex-start", alignItems = "center", gap, wrap = false, position, padding, margin, backgroundColor, border }) => (
         <Items
           style={{
             display: "flex",
@@ -434,9 +438,11 @@ export const config: Config = {
             alignItems: alignItems,
             gap: toPx(gap),
             flexWrap: wrap ? "wrap" : "nowrap",
-            padding: toPx(padding),
+            ...getSpacingStyles(padding, "padding"),
+            ...getPositionStyles(position, margin),
             minHeight: 60,
             backgroundColor: toColor(backgroundColor, "transparent"),
+            ...getBorderStyles(border),
           }}
         />
       ),
@@ -446,13 +452,11 @@ export const config: Config = {
       label: "Card",
       fields: {
         content: { type: "slot" },
-        padding: { type: "select", label: "Padding", options: spacingOptions },
-        margin: { type: "select", label: "Marge", options: spacingOptions },
-        align: { type: "radio", label: "Positie", options: alignOptions },
+        position: { ...PositionField, label: "Positie & Breedte" },
+        padding: { ...SpacingField, label: "Padding" },
+        margin: { ...SpacingField, label: "Marge" },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
-        borderWidth: { type: "select", label: "Rand", options: borderWidthOptions },
-        borderColor: { ...ColorField, label: "Randkleur" },
-        borderRadius: { type: "select", label: "Hoeken", options: borderRadiusOptions },
+        border: { ...BorderField, label: "Rand" },
         shadow: {
           type: "select",
           label: "Schaduw",
@@ -466,25 +470,19 @@ export const config: Config = {
         },
       },
       defaultProps: {
-        padding: "6",
-        margin: "0",
-        align: "left",
+        position: defaultPosition,
+        padding: { top: "6", right: "6", bottom: "6", left: "6" },
+        margin: defaultMargin,
         backgroundColor: "#ffffff",
-        borderWidth: "1",
-        borderColor: "#e5e7eb",
-        borderRadius: "lg",
+        border: { top: "1", right: "1", bottom: "1", left: "1", color: "#e5e7eb", radius: "lg" },
         shadow: "md",
       },
-      render: ({ content: Content, padding, margin, align, backgroundColor, borderWidth, borderColor, borderRadius, shadow }) => (
+      render: ({ content: Content, position, padding, margin, backgroundColor, border, shadow }) => (
         <div style={{
-          padding: toPx(padding),
-          marginTop: toPx(margin),
-          marginBottom: toPx(margin),
-          marginLeft: align === "center" || align === "right" ? "auto" : undefined,
-          marginRight: align === "center" ? "auto" : undefined,
+          ...getSpacingStyles(padding, "padding"),
+          ...getPositionStyles(position, margin),
           backgroundColor: toColor(backgroundColor, "#ffffff"),
-          border: `${toBorderWidth(borderWidth)} solid ${toColor(borderColor, "#e5e7eb")}`,
-          borderRadius: toRadius(borderRadius),
+          ...getBorderStyles(border),
           boxShadow: toShadow(shadow),
         }}>
           <Content />
@@ -518,23 +516,15 @@ export const config: Config = {
             { label: "Dik", value: "4" },
           ],
         },
-        style: {
-          type: "radio",
-          label: "Stijl",
-          options: [
-            { label: "─", value: "solid" },
-            { label: "- -", value: "dashed" },
-            { label: "···", value: "dotted" },
-          ],
-        },
+        style: { ...DividerStyleRadioField, label: "Stijl" },
         color: { ...ColorField, label: "Kleur" },
-        margin: { type: "select", label: "Marge", options: spacingOptions },
+        margin: { ...SpacingField, label: "Marge" },
       },
       defaultProps: {
         thickness: "1",
         style: "solid",
         color: "#d1d5db",
-        margin: "4",
+        margin: { top: "4", right: "0", bottom: "4", left: "0" },
       },
       render: ({ thickness = "1", style = "solid", color, margin }) => (
         <hr style={{
@@ -542,8 +532,7 @@ export const config: Config = {
           borderBottom: "none",
           borderLeft: "none",
           borderRight: "none",
-          marginTop: toPx(margin),
-          marginBottom: toPx(margin),
+          ...getSpacingStyles(margin, "margin"),
           width: "100%",
         }} />
       ),
@@ -568,10 +557,10 @@ export const config: Config = {
             { label: "H6", value: "h6" },
           ],
         },
-        align: { type: "radio", label: "Uitlijning", options: alignOptions },
+        align: { ...AlignRadioField, label: "Uitlijning" },
         fontWeight: { type: "select", label: "Gewicht", options: fontWeightOptions },
         color: { ...ColorField, label: "Tekstkleur" },
-        margin: { type: "select", label: "Marge", options: spacingOptions },
+        margin: { ...SpacingField, label: "Marge" },
       },
       defaultProps: {
         text: "Koptekst",
@@ -579,7 +568,7 @@ export const config: Config = {
         align: "left",
         fontWeight: "bold",
         color: "#111827",
-        margin: "4",
+        margin: { top: "4", right: "0", bottom: "4", left: "0" },
       },
       render: ({ text = "Koptekst", level = "h2", align = "left", fontWeight, color, margin }) => {
         const style = {
@@ -587,8 +576,7 @@ export const config: Config = {
           fontWeight: toWeight(fontWeight),
           textAlign: align as "left" | "center" | "right",
           color: toColor(color, "#111827"),
-          marginTop: toPx(margin),
-          marginBottom: toPx(margin),
+          ...getSpacingStyles(margin, "margin"),
         };
         
         if (level === "h1") return <h1 style={style}>{text}</h1>;
@@ -606,7 +594,7 @@ export const config: Config = {
         content: { type: "textarea", label: "Tekst" },
         fontSize: { type: "select", label: "Grootte", options: fontSizeOptions },
         fontWeight: { type: "select", label: "Gewicht", options: fontWeightOptions },
-        align: { type: "radio", label: "Uitlijning", options: alignOptions },
+        align: { ...AlignRadioField, label: "Uitlijning" },
         color: { ...ColorField, label: "Tekstkleur" },
         lineHeight: {
           type: "select",
@@ -618,7 +606,7 @@ export const config: Config = {
             { label: "Los", value: "loose" },
           ],
         },
-        margin: { type: "select", label: "Marge", options: spacingOptions },
+        margin: { ...SpacingField, label: "Marge" },
       },
       defaultProps: {
         content: "Uw tekst hier",
@@ -627,7 +615,7 @@ export const config: Config = {
         align: "left",
         color: "#374151",
         lineHeight: "relaxed",
-        margin: "4",
+        margin: { top: "4", right: "0", bottom: "4", left: "0" },
       },
       render: ({ content = "Uw tekst hier", fontSize, fontWeight, align = "left", color, lineHeight, margin }) => (
         <p style={{
@@ -636,8 +624,7 @@ export const config: Config = {
           textAlign: align as "left" | "center" | "right",
           color: toColor(color, "#374151"),
           lineHeight: toLineHeight(lineHeight),
-          marginTop: toPx(margin),
-          marginBottom: toPx(margin),
+          ...getSpacingStyles(margin, "margin"),
         }}>
           {content}
         </p>
@@ -648,19 +635,11 @@ export const config: Config = {
       label: "Lijst",
       fields: {
         items: { type: "textarea", label: "Items (1 per regel)" },
-        listType: {
-          type: "radio",
-          label: "Type",
-          options: [
-            { label: "•", value: "bullet" },
-            { label: "1.", value: "number" },
-            { label: "✓", value: "check" },
-          ],
-        },
+        listType: { ...ListTypeRadioField, label: "Type" },
         fontSize: { type: "select", label: "Grootte", options: fontSizeOptions },
         color: { ...ColorField, label: "Tekstkleur" },
         gap: { type: "select", label: "Ruimte", options: spacingOptions },
-        margin: { type: "select", label: "Marge", options: spacingOptions },
+        margin: { ...SpacingField, label: "Marge" },
       },
       defaultProps: {
         items: "Eerste item\nTweede item\nDerde item",
@@ -668,24 +647,22 @@ export const config: Config = {
         fontSize: "base",
         color: "#374151",
         gap: "2",
-        margin: "4",
+        margin: { top: "4", right: "0", bottom: "4", left: "0" },
       },
       render: ({ items = "", listType = "bullet", fontSize, color, gap, margin }) => {
         const itemList = items.split("\n").filter((item: string) => item.trim());
+        const baseStyle = {
+          fontSize: toFontSize(fontSize),
+          color: toColor(color, "#374151"),
+          ...getSpacingStyles(margin, "margin"),
+          display: "flex",
+          flexDirection: "column" as const,
+          gap: toPx(gap),
+        };
         
         if (listType === "check") {
           return (
-            <ul style={{
-              fontSize: toFontSize(fontSize),
-              color: toColor(color, "#374151"),
-              marginTop: toPx(margin),
-              marginBottom: toPx(margin),
-              paddingLeft: 0,
-              listStyle: "none",
-              display: "flex",
-              flexDirection: "column",
-              gap: toPx(gap),
-            }}>
+            <ul style={{ ...baseStyle, paddingLeft: 0, listStyle: "none" }}>
               {itemList.map((item: string, i: number) => (
                 <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                   <span style={{ color: "#22c55e", marginTop: 2 }}>✓</span>
@@ -698,16 +675,7 @@ export const config: Config = {
         
         const ListTag = listType === "number" ? "ol" : "ul";
         return (
-          <ListTag style={{
-            fontSize: toFontSize(fontSize),
-            color: toColor(color, "#374151"),
-            marginTop: toPx(margin),
-            marginBottom: toPx(margin),
-            paddingLeft: 24,
-            display: "flex",
-            flexDirection: "column",
-            gap: toPx(gap),
-          }}>
+          <ListTag style={{ ...baseStyle, paddingLeft: 24 }}>
             {itemList.map((item: string, i: number) => (
               <li key={i}>{item}</li>
             ))}
@@ -728,16 +696,9 @@ export const config: Config = {
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
         textColor: { ...ColorField, label: "Tekstkleur" },
         borderColor: { ...ColorField, label: "Randkleur" },
-        size: {
-          type: "radio",
-          label: "Grootte",
-          options: [
-            { label: "S", value: "sm" },
-            { label: "M", value: "md" },
-            { label: "L", value: "lg" },
-          ],
-        },
+        size: { ...ButtonSizeRadioField, label: "Grootte" },
         borderRadius: { type: "select", label: "Hoeken", options: borderRadiusOptions },
+        margin: { ...SpacingField, label: "Marge" },
       },
       defaultProps: {
         label: "Klik hier",
@@ -747,8 +708,9 @@ export const config: Config = {
         borderColor: "#111827",
         size: "md",
         borderRadius: "md",
+        margin: defaultMargin,
       },
-      render: ({ label = "Klik hier", href, backgroundColor, textColor, borderColor, size = "md", borderRadius, puck }) => {
+      render: ({ label = "Klik hier", href, backgroundColor, textColor, borderColor, size = "md", borderRadius, margin, puck }) => {
         const sizeStyles: Record<string, { padding: string; fontSize: string }> = {
           sm: { padding: "8px 16px", fontSize: "0.875rem" },
           md: { padding: "12px 24px", fontSize: "1rem" },
@@ -772,6 +734,7 @@ export const config: Config = {
               cursor: "pointer",
               textDecoration: "none",
               whiteSpace: "nowrap",
+              ...getSpacingStyles(margin, "margin"),
             }}
             data-href={href}
           >
@@ -790,7 +753,8 @@ export const config: Config = {
         color: { ...ColorField, label: "Kleur" },
         fontSize: { type: "select", label: "Grootte", options: fontSizeOptions },
         fontWeight: { type: "select", label: "Gewicht", options: fontWeightOptions },
-        underline: { type: "radio", label: "Onderstreept", options: [{ label: "Ja", value: true }, { label: "Nee", value: false }] },
+        underline: { ...BooleanRadioField, label: "Onderstreept" },
+        margin: { ...SpacingField, label: "Marge" },
       },
       defaultProps: {
         text: "Klik hier",
@@ -799,8 +763,9 @@ export const config: Config = {
         fontSize: "base",
         fontWeight: "normal",
         underline: true,
+        margin: defaultMargin,
       },
-      render: ({ text = "Klik hier", href, color, fontSize, fontWeight, underline = true, puck }) => (
+      render: ({ text = "Klik hier", href, color, fontSize, fontWeight, underline = true, margin, puck }) => (
         <span 
           ref={puck.dragRef}
           onClick={(e) => e.preventDefault()}
@@ -810,6 +775,7 @@ export const config: Config = {
             color: toColor(color, "#2563eb"),
             textDecoration: underline ? "underline" : "none",
             cursor: "pointer",
+            ...getSpacingStyles(margin, "margin"),
           }}
           data-href={href}
         >
@@ -836,31 +802,27 @@ export const config: Config = {
             { label: "Origineel", value: "none" },
           ],
         },
-        borderRadius: { type: "select", label: "Hoeken", options: borderRadiusOptions },
-        borderWidth: { type: "select", label: "Rand", options: borderWidthOptions },
-        borderColor: { ...ColorField, label: "Randkleur" },
-        margin: { type: "select", label: "Marge", options: spacingOptions },
+        position: { ...PositionField, label: "Positie & Breedte" },
+        border: { ...BorderField, label: "Rand" },
+        margin: { ...SpacingField, label: "Marge" },
       },
       defaultProps: {
         src: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800",
         alt: "Afbeelding",
         objectFit: "cover",
-        borderRadius: "md",
-        borderWidth: "0",
-        borderColor: "#e5e7eb",
-        margin: "0",
+        position: defaultPosition,
+        border: { top: "0", right: "0", bottom: "0", left: "0", color: "#e5e7eb", radius: "md" },
+        margin: defaultMargin,
       },
-      render: ({ src, alt = "Afbeelding", objectFit = "cover", borderRadius, borderWidth, borderColor, margin }) => (
+      render: ({ src, alt = "Afbeelding", objectFit = "cover", position, border, margin }) => (
         <img 
           src={src || "https://via.placeholder.com/800x400?text=Geen+afbeelding"} 
           alt={alt} 
           style={{
             width: "100%",
             objectFit: objectFit as "cover" | "contain" | "fill" | "none",
-            borderRadius: toRadius(borderRadius),
-            border: `${toBorderWidth(borderWidth)} solid ${toColor(borderColor, "#e5e7eb")}`,
-            marginTop: toPx(margin),
-            marginBottom: toPx(margin),
+            ...getPositionStyles(position, margin),
+            ...getBorderStyles(border),
           }}
         />
       ),
@@ -871,7 +833,13 @@ export const config: Config = {
 // ============================================
 // INITIAL DATA
 // ============================================
-export const initialData: Data = {
+export const initialData: Data<any, RootProps> = {
   content: [],
-  root: {},
+  root: {
+    backgroundColor: "transparent",
+    backgroundImage: "",
+    backgroundSize: "cover",
+    backgroundRepeat: "no-repeat",
+    backgroundPosition: "center",
+  },
 };

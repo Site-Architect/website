@@ -1,26 +1,31 @@
 "use client";
 
 import { useState } from "react";
+import type { ChangeEvent, CSSProperties } from "react";
 import type { CustomField } from "@measured/puck";
 
-type ColorFieldProps = {
-  label?: string;
-};
-
-export const ColorField: CustomField<string, ColorFieldProps> = {
+export const ColorField: CustomField<string | undefined> = {
   type: "custom",
   render: ({ value, onChange, field }) => {
     const [isOpen, setIsOpen] = useState(false);
     
     // Ensure value is always a valid color string
     const currentValue = value && value.trim() !== "" ? value : "#000000";
+    const isTransparent = currentValue === "transparent";
 
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const transparentSwatchStyle: CSSProperties = {
+      background:
+        "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)",
+      backgroundSize: "8px 8px",
+      backgroundPosition: "0 0, 0 4px, 4px -4px, -4px 0px",
+    };
+
+    const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
       const newValue = e.target.value;
       onChange(newValue || "#000000");
     };
 
-    const handleColorPickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleColorPickerChange = (e: ChangeEvent<HTMLInputElement>) => {
       onChange(e.target.value);
     };
 
@@ -45,9 +50,19 @@ export const ColorField: CustomField<string, ColorFieldProps> = {
               value={currentValue.startsWith("#") ? currentValue : "#000000"}
               onChange={handleColorPickerChange}
               className="w-10 h-10 rounded-md border-2 border-gray-200 cursor-pointer p-0 overflow-hidden"
-              style={{ backgroundColor: currentValue }}
+              style={isTransparent ? transparentSwatchStyle : { backgroundColor: currentValue }}
             />
           </div>
+
+          {/* Transparent quick option (always visible) */}
+          <button
+            type="button"
+            onClick={() => onChange("transparent")}
+            className="w-10 h-10 rounded-md border-2 border-gray-200 hover:scale-[1.02] transition-transform"
+            style={transparentSwatchStyle}
+            title="Transparant"
+            aria-label="Transparant"
+          />
           
           {/* Text input */}
           <input
@@ -85,11 +100,7 @@ export const ColorField: CustomField<string, ColorFieldProps> = {
               type="button"
               onClick={() => onChange("transparent")}
               className="w-6 h-6 rounded border border-gray-300 hover:scale-110 transition-transform text-xs"
-              style={{ 
-                background: "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)",
-                backgroundSize: "8px 8px",
-                backgroundPosition: "0 0, 0 4px, 4px -4px, -4px 0px"
-              }}
+              style={transparentSwatchStyle}
               title="transparent"
             />
           </div>
