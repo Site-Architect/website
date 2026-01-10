@@ -1,47 +1,31 @@
-"use client";
+import Title from "@/components/dashboard/title";
+import PageList from "@/components/dashboard/website-designer/page-list";
+import type { DesignerPage } from "@/components/dashboard/website-designer/types";
 
-import { useEffect, useCallback, useState } from "react";
-import { Puck, Data } from "@measured/puck";
-import "@measured/puck/puck.css";
-import { config, initialData } from "@/lib/puck/config";
-import type { Config, Overrides } from "@measured/puck";
-import { overrides } from "@/components/overrides";
+// Mock data - vervang later met database fetch
+const mockPages: DesignerPage[] = [
+  { id: "1", name: "Home", slug: "home", isHome: true, updatedAt: new Date(), projectId: "" },
+  { id: "2", name: "Over ons", slug: "over-ons", isHome: false, updatedAt: new Date(), projectId: "" },
+  { id: "3", name: "Contact", slug: "contact", isHome: false, updatedAt: new Date(), projectId: "" },
+];
 
-export default function WebsiteDesignerPage() {
-  const [data, setData] = useState<Data>(initialData);
+export default async function WebsiteDesignerPage({ 
+  params 
+}: { 
+  params: Promise<{ id: string }> 
+}) {
+  const { id } = await params;
 
-  const handleSave = useCallback((saveData: Data) => {
-    console.log("💾 Pagina opgeslagen:", saveData);
-    setData(saveData);
-    
-    // TODO: Implementeer API call om data op te slaan
-    // await fetch('/api/save-design', {
-    //   method: 'POST',
-    //   body: JSON.stringify(saveData),
-    // });
-  }, []);
-
-  // Luister naar custom save event van de header button
-  useEffect(() => {
-    const handleCustomSave = (event: CustomEvent<Data>) => {
-      handleSave(event.detail);
-    };
-
-    window.addEventListener("puck:save", handleCustomSave as EventListener);
-    return () => {
-      window.removeEventListener("puck:save", handleCustomSave as EventListener);
-    };
-  }, [handleSave]);
+  // TODO: Fetch pages from database
+  // const pages = await db.select().from(designerPages).where(eq(designerPages.projectId, id));
+  
+  const pages = mockPages.map(page => ({ ...page, projectId: id }));
 
   return (
-    <div className="puck-editor-container max-h-[calc(100vh-300px)]">
-      <Puck
-        headerTitle="Website Designer"
-        overrides={overrides as Partial<Overrides<Config>>}
-        config={config}
-        data={data}
-        onPublish={handleSave}
-      />
+    <div className="space-y-6 max-w-5xl">
+      <Title title="Website Designer" description="Maak je website eenvoudig aan met de Website Designer" />
+
+      <PageList initialPages={pages} projectId={id} />
     </div>
   );
 }
