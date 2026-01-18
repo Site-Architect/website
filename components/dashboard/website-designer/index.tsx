@@ -4,7 +4,7 @@ import { overrides } from "@/components/overrides";
 import { config } from "@/lib/puck/config";
 import { Config, Data, Overrides, Puck } from "@measured/puck";
 import "@measured/puck/puck.css";
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import WebsiteDesignerSidebar from "./sidebar";
 import { savePageDesign } from "@/app/actions/design/save";
 import { Toaster } from "@/components/ui/sonner"
@@ -89,18 +89,40 @@ export default function WebsiteDesigner({
       });
     }, [projectId, pageSlug, lastSavedHash]);
 
-    // Track version for forcing Puck re-render
-    const [dataVersion, setDataVersion] = useState(0);
+    // Key to force Puck re-mount when AI adds components
+    const [puckKey, setPuckKey] = useState(0);
+    
+    // Track if we're applying AI actions (to ignore onChange during that time)
+    const isApplyingAIRef = useRef(false);
+    
+    // Handle Puck's internal state changes - keeps our state in sync
+    // But ignore changes while AI is applying actions
+    const handlePuckChange = useCallback((newData: Data) => {
+      if (isApplyingAIRef.current) {
+        console.log("[WebsiteDesigner] Ignoring Puck onChange during AI apply");
+        return;
+      }
+      setData(newData);
+    }, []);
     
     // Apply a single action in real-time as it streams in
     const handleApplyAction = useCallback((action: DesignAction) => {
       console.log("[WebsiteDesigner] Applying action:", action);
+      isApplyingAIRef.current = true;
+      
       setData(currentData => {
         const newData = applySingleAction(currentData, action);
         console.log("[WebsiteDesigner] Data updated, content count:", newData.content.length);
         return newData;
       });
-      setDataVersion(v => v + 1); // Force Puck re-render
+      
+      // Force Puck to re-mount with new data
+      setPuckKey(k => k + 1);
+      
+      // Reset the flag after a short delay to allow Puck to re-mount
+      setTimeout(() => {
+        isApplyingAIRef.current = false;
+      }, 100);
     }, []);
   
     // Luister naar custom save event van de header button
@@ -125,11 +147,12 @@ export default function WebsiteDesigner({
         />
         <div className="flex-1 puck-editor-container">
           <Puck
-            key={dataVersion}
+            key={puckKey}
             headerTitle={pageName}
             overrides={overrides as Partial<Overrides<Config>>}
             config={config}
             data={data}
+            onChange={handlePuckChange}
             onPublish={handleSave}
           />
         </div>

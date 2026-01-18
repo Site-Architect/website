@@ -292,8 +292,8 @@ export async function* generateDesignStream(
     
     // Single API call - JSON response (no tools = fewer tokens)
     const response = await anthropic.messages.create({
-      model: "claude-opus-4-5-20251101",
-      max_tokens: 12000,
+      model: "claude-sonnet-4-5-20250929",
+      max_tokens: 20000,
       system: getSystemPrompt(),
       messages: [{ role: "user", content: initialContent }],
     });
