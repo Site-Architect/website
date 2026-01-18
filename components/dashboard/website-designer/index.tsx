@@ -4,11 +4,13 @@ import { overrides } from "@/components/overrides";
 import { config } from "@/lib/puck/config";
 import { Config, Data, Overrides, Puck } from "@measured/puck";
 import "@measured/puck/puck.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import WebsiteDesignerSidebar from "./sidebar";
 import { savePageDesign } from "@/app/actions/design/save";
 import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner";
+import { DesignAction } from "@/lib/ai-design/types";
+import { applySingleAction } from "@/lib/ai-design/apply-actions";
 
 function stableStringify(value: unknown): string {
   const seen = new WeakSet<object>();
@@ -85,16 +87,21 @@ export default function WebsiteDesigner({
         position: "top-center",
         duration: 3000,
       });
-      // TODO: Implementeer API call om data op te slaan
-      // await fetch('/api/save-design', {
-      //   method: 'POST',
-      //   body: JSON.stringify({
-      //     projectId,
-      //     pageSlug,
-      //     data: saveData,
-      //   }),
-      // });
     }, [projectId, pageSlug, lastSavedHash]);
+
+    // Track version for forcing Puck re-render
+    const [dataVersion, setDataVersion] = useState(0);
+    
+    // Apply a single action in real-time as it streams in
+    const handleApplyAction = useCallback((action: DesignAction) => {
+      console.log("[WebsiteDesigner] Applying action:", action);
+      setData(currentData => {
+        const newData = applySingleAction(currentData, action);
+        console.log("[WebsiteDesigner] Data updated, content count:", newData.content.length);
+        return newData;
+      });
+      setDataVersion(v => v + 1); // Force Puck re-render
+    }, []);
   
     // Luister naar custom save event van de header button
     useEffect(() => {
@@ -110,9 +117,15 @@ export default function WebsiteDesigner({
   
     return (
       <div className="fixed flex inset-0 z-50 bg-background">
-        <WebsiteDesignerSidebar projectId={projectId} pageSlug={pageSlug} initialData={initialData} />
+        <WebsiteDesignerSidebar 
+          projectId={projectId} 
+          pageSlug={pageSlug} 
+          currentData={data}
+          onApplyAction={handleApplyAction}
+        />
         <div className="flex-1 puck-editor-container">
           <Puck
+            key={dataVersion}
             headerTitle={pageName}
             overrides={overrides as Partial<Overrides<Config>>}
             config={config}

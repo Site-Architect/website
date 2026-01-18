@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.71.2",
     "@daveyplate/better-auth-ui": "daveyplate/better-auth-ui",
     "@libsql/client": "^0.15.15",
     "@measured/puck": "^0.20.2",
