@@ -1,36 +1,44 @@
-import { Config, Data } from "@measured/puck";
+import { Config } from "@measured/puck";
 
 // ============================================
-// DESIGN ACTION TYPES
+// NESTED COMPONENT TYPE (matches Puck format)
 // ============================================
 
-export type InsertAction = {
-  type: "insert";
-  componentType: string;
-  props: Record<string, unknown>;
-  position: number | "end";
-  zone?: string;
+export type NestedComponent = {
+  type: string;
+  props: Record<string, unknown> & {
+    id: string;
+    // Slot props for container components
+    content?: NestedComponent[];
+    items?: NestedComponent[];
+    col1?: NestedComponent[];
+    col2?: NestedComponent[];
+    col3?: NestedComponent[];
+    col4?: NestedComponent[];
+  };
 };
 
-export type RemoveAction = {
-  type: "remove";
-  componentId: string;
+// ============================================
+// DESIGN ACTION TYPES (simplified)
+// ============================================
+
+export type AddAction = {
+  action: "add";
+  component: NestedComponent;
 };
 
 export type UpdateAction = {
-  type: "update";
-  componentId: string;
+  action: "update";
+  id: string;
   props: Record<string, unknown>;
 };
 
-export type MoveAction = {
-  type: "move";
-  componentId: string;
-  newPosition: number;
-  targetZone?: string;
+export type RemoveAction = {
+  action: "remove";
+  id: string;
 };
 
-export type DesignAction = InsertAction | RemoveAction | UpdateAction | MoveAction;
+export type DesignAction = AddAction | UpdateAction | RemoveAction;
 
 // ============================================
 // INPUT TYPES
