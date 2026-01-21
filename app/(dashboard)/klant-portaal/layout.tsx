@@ -14,7 +14,7 @@ export default async function KlantPortaalLayout({ children }: { children: React
     
     return <>
         <DashboardSidebar role={session.user.role as UserRole}>
-            <main className="p-4 md:p-12 w-full mt-16 md:mt-0">
+            <main className="p-4 md:p-12 w-full overflow-y-auto  mt-16 md:mt-0">
                 {children}
             </main>
         </DashboardSidebar>

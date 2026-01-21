@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
     Dialog,
     DialogContent,
@@ -9,12 +10,16 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { UserWithProjects } from ".";
 import Image from "next/image";
-import { Calendar, Mail, Shield, CheckCircle, XCircle, FolderOpen, Receipt, CreditCard } from "lucide-react";
+import { Calendar, Mail, Shield, CheckCircle, XCircle, FolderOpen, Receipt, CreditCard, Loader2, Save } from "lucide-react";
 import Notes from "./notes";
 import InvoiceManagement from "./invoices";
 import SubscriptionManagement from "./subscriptions";
+import { updateUserMaxProjects } from "@/app/actions/admin/projects";
+import { toast } from "sonner";
 
 export default function UserDialog({
     user,
@@ -25,6 +30,29 @@ export default function UserDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const [maxProjects, setMaxProjects] = useState(user.maxProjects);
+    const [isUpdating, setIsUpdating] = useState(false);
+
+    const handleUpdateMaxProjects = async () => {
+        if (maxProjects === user.maxProjects) return;
+        
+        setIsUpdating(true);
+        try {
+            const result = await updateUserMaxProjects(user.id, maxProjects);
+            if (result.success) {
+                toast.success("Maximum projecten bijgewerkt");
+            } else {
+                toast.error(result.error || "Kon maximum projecten niet bijwerken");
+                setMaxProjects(user.maxProjects); // Reset on error
+            }
+        } catch {
+            toast.error("Er is een fout opgetreden");
+            setMaxProjects(user.maxProjects);
+        } finally {
+            setIsUpdating(false);
+        }
+    };
+
     const formatDate = (date: Date) => {
         return new Date(date).toLocaleDateString("nl-NL", {
             day: "numeric",
@@ -160,15 +188,49 @@ export default function UserDialog({
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-lg border bg-muted/50">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                                <FolderOpen className="size-4" />
-                                <span>Projecten Overzicht</span>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="p-4 rounded-lg border bg-muted/50">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                                    <FolderOpen className="size-4" />
+                                    <span>Projecten Overzicht</span>
+                                </div>
+                                <p className="text-2xl font-bold">{user.projects.length}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {user.projects.length === 1 ? "project" : "projecten"} beheerd door deze gebruiker
+                                </p>
                             </div>
-                            <p className="text-2xl font-bold">{user.projects.length}</p>
-                            <p className="text-sm text-muted-foreground">
-                                {user.projects.length === 1 ? "project" : "projecten"} beheerd door deze gebruiker
-                            </p>
+
+                            <div className="p-4 rounded-lg border bg-muted/50">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                                    <FolderOpen className="size-4" />
+                                    <span>Maximum Projecten</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        type="number"
+                                        min={0}
+                                        max={100}
+                                        value={maxProjects}
+                                        onChange={(e) => setMaxProjects(parseInt(e.target.value) || 0)}
+                                        className="w-20 h-9"
+                                        disabled={isUpdating}
+                                    />
+                                    <Button
+                                        size="sm"
+                                        onClick={handleUpdateMaxProjects}
+                                        disabled={isUpdating || maxProjects === user.maxProjects}
+                                    >
+                                        {isUpdating ? (
+                                            <Loader2 className="size-4 animate-spin" />
+                                        ) : (
+                                            <Save className="size-4" />
+                                        )}
+                                    </Button>
+                                </div>
+                                <p className="text-sm text-muted-foreground mt-2">
+                                    Huidig: {user.projects.length} / {user.maxProjects}
+                                </p>
+                            </div>
                         </div>
                     </TabsContent>
 

@@ -6,6 +6,7 @@ import {
   ExtractedComponentSchema,
   NestedComponent,
 } from "./types";
+import { calculateCreditCost } from "./credits";
 
 let client: Anthropic | null = null;
 const getClient = () => client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -406,11 +407,17 @@ export type StreamingDesignInput = {
   componentSchemas: ExtractedComponentSchema[];
 };
 
+export type TokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  creditsUsed: number;
+};
+
 export type StreamEvent = 
   | { type: "action"; action: DesignAction }
   | { type: "text"; text: string }
   | { type: "error"; error: string }
-  | { type: "done" };
+  | { type: "done"; usage: TokenUsage };
 
 // ============================================
 // MAIN FUNCTION
@@ -438,10 +445,18 @@ export async function* generateDesignStream(
     console.log("[AI] Starting generation...");
     const start = Date.now();
     
+    // Use prompt caching for the system prompt (static content)
+    // This reduces costs by 90% on cache hits after the first request
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-5-20250929",
       max_tokens: 16000,
-      system: getSystemPrompt(),
+      system: [
+        {
+          type: "text",
+          text: getSystemPrompt(),
+          cache_control: { type: "ephemeral" }, // 5-minute cache TTL
+        },
+      ],
       messages: [{ role: "user", content: userContent }],
     });
 
@@ -449,7 +464,12 @@ export async function* generateDesignStream(
     const inputTokens = response.usage?.input_tokens ?? 0;
     const outputTokens = response.usage?.output_tokens ?? 0;
     
-    console.log(`[AI] Response in ${elapsed}s | tokens: ${inputTokens} in, ${outputTokens} out (${inputTokens + outputTokens} total)`);
+    // Log cache performance metrics
+    const cacheCreation = (response.usage as any)?.cache_creation_input_tokens ?? 0;
+    const cacheRead = (response.usage as any)?.cache_read_input_tokens ?? 0;
+    const cacheStatus = cacheRead > 0 ? "HIT" : (cacheCreation > 0 ? "MISS (created)" : "no cache");
+    
+    console.log(`[AI] Response in ${elapsed}s | tokens: ${inputTokens} in, ${outputTokens} out (${inputTokens + outputTokens} total) | cache: ${cacheStatus} (read: ${cacheRead}, created: ${cacheCreation})`);
 
     // Extract text content
     let jsonText = "";
@@ -531,8 +551,18 @@ export async function* generateDesignStream(
       }
     }
 
-    console.log(`[AI] Complete: ${count} actions`);
-    yield { type: "done" };
+    // Calculate credit cost
+    const creditsUsed = calculateCreditCost(inputTokens, outputTokens);
+    
+    console.log(`[AI] Complete: ${count} actions | credits used: ${creditsUsed}`);
+    yield { 
+      type: "done", 
+      usage: { 
+        inputTokens, 
+        outputTokens, 
+        creditsUsed 
+      } 
+    };
     
   } catch (error) {
     console.error("[AI] Error:", error);

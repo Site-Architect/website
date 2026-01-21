@@ -11,6 +11,7 @@ export type UserWithProjects = {
     emailVerified: boolean;
     image: string | null;
     stripeCustomerId: string | null;
+    maxProjects: number;
     createdAt: Date;
     updatedAt: Date;
     projects: {

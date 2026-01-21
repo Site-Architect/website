@@ -7,7 +7,7 @@ import {
   DesignTaskFile, 
   ExtractedComponentSchema,
 } from "@/lib/ai-design/types";
-import { StreamEvent } from "@/lib/ai-design";
+import { StreamEvent, TokenUsage } from "@/lib/ai-design";
 
 export type DesignStreamState = {
   isStreaming: boolean;
@@ -17,16 +17,24 @@ export type DesignStreamState = {
   isDone: boolean;
   /** Elapsed time in seconds */
   elapsedTime: number;
+  /** Token usage from the last generation */
+  usage: TokenUsage | null;
+  /** New credit balance after generation */
+  newBalance: number | null;
 };
 
 export type UseDesignStreamOptions = {
   /** Called immediately when each action is received - use for auto-apply */
   onAction?: (action: DesignAction) => void;
+  /** Called when credits are updated after generation */
+  onCreditsUpdated?: (newBalance: number, creditsUsed: number) => void;
 };
 
 export type UseDesignStreamReturn = {
   state: DesignStreamState;
   generate: (params: {
+    projectId: string;
+    pageId: string;
     message: string;
     files: DesignTaskFile[];
     currentPageData: Data;
@@ -43,17 +51,21 @@ const initialState: DesignStreamState = {
   error: null,
   isDone: false,
   elapsedTime: 0,
+  usage: null,
+  newBalance: null,
 };
 
 export function useDesignStream(options?: UseDesignStreamOptions): UseDesignStreamReturn {
   const [state, setState] = useState<DesignStreamState>(initialState);
   const abortControllerRef = useRef<AbortController | null>(null);
   const onActionRef = useRef(options?.onAction);
+  const onCreditsUpdatedRef = useRef(options?.onCreditsUpdated);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number>(0);
   
-  // Keep the callback ref updated
+  // Keep the callback refs updated
   onActionRef.current = options?.onAction;
+  onCreditsUpdatedRef.current = options?.onCreditsUpdated;
 
   // Timer effect
   useEffect(() => {
@@ -97,6 +109,8 @@ export function useDesignStream(options?: UseDesignStreamOptions): UseDesignStre
   }, []);
 
   const generate = useCallback(async (params: {
+    projectId: string;
+    pageId: string;
     message: string;
     files: DesignTaskFile[];
     currentPageData: Data;
@@ -112,6 +126,8 @@ export function useDesignStream(options?: UseDesignStreamOptions): UseDesignStre
       error: null,
       isDone: false,
       elapsedTime: 0,
+      usage: null,
+      newBalance: null,
     });
 
     // Create abort controller
@@ -200,12 +216,25 @@ export function useDesignStream(options?: UseDesignStreamOptions): UseDesignStre
                   return;
                   
                 case "done":
-                  console.log("[useDesignStream] Done!");
+                  // Parse usage and newBalance from the enhanced done event
+                  const doneEvent = event as StreamEvent & { newBalance?: number };
+                  const usage = event.usage;
+                  const newBalance = doneEvent.newBalance ?? null;
+                  
+                  console.log("[useDesignStream] Done! Credits used:", usage.creditsUsed, "New balance:", newBalance);
+                  
                   setState(prev => ({
                     ...prev,
                     isStreaming: false,
                     isDone: true,
+                    usage,
+                    newBalance,
                   }));
+                  
+                  // Notify parent component about credit update
+                  if (onCreditsUpdatedRef.current && newBalance !== null) {
+                    onCreditsUpdatedRef.current(newBalance, usage.creditsUsed);
+                  }
                   return;
               }
             } catch (e) {
@@ -215,7 +244,7 @@ export function useDesignStream(options?: UseDesignStreamOptions): UseDesignStre
         }
       }
 
-      // Mark as done if we reach here
+      // Mark as done if we reach here (fallback, shouldn't normally happen)
       setState(prev => ({
         ...prev,
         isStreaming: false,

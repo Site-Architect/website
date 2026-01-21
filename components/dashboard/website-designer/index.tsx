@@ -39,18 +39,31 @@ function stableStringify(value: unknown): string {
 export type WebsiteDesignerProps = {
     pageName: string;
     projectId: string;
+    pageId: string;
     pageSlug: string;
     initialData: Data;
+    aiCredits: number;
 }
 
 export default function WebsiteDesigner({
     pageName,
     projectId,
+    pageId,
     pageSlug,
     initialData,
+    aiCredits: initialCredits,
 }: WebsiteDesignerProps) {
     const [data, setData] = useState<Data>(initialData);
     const [lastSavedHash, setLastSavedHash] = useState(() => stableStringify(initialData));
+    
+    // Track credits in local state so they update in real-time after generation
+    const [credits, setCredits] = useState(initialCredits);
+    
+    // Callback to update credits after AI generation
+    const handleCreditsUpdated = useCallback((newBalance: number, creditsUsed: number) => {
+        console.log("[WebsiteDesigner] Credits updated:", { newBalance, creditsUsed });
+        setCredits(newBalance);
+    }, []);
 
     const handleSave = useCallback(async (saveData: Data) => {
       
@@ -140,10 +153,13 @@ export default function WebsiteDesigner({
     return (
       <div className="fixed flex inset-0 z-50 bg-background">
         <WebsiteDesignerSidebar 
-          projectId={projectId} 
+          projectId={projectId}
+          pageId={pageId}
           pageSlug={pageSlug} 
           currentData={data}
           onApplyAction={handleApplyAction}
+          aiCredits={credits}
+          onCreditsUpdated={handleCreditsUpdated}
         />
         <div className="flex-1 puck-editor-container">
           <Puck

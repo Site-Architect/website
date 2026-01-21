@@ -2,7 +2,7 @@ import Title from "@/components/dashboard/title";
 import Projects, { type Project } from "@/components/dashboard/projects";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { projects, projectCollaborators } from "@/lib/db/schema";
+import { projects, projectCollaborators, user } from "@/lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -15,6 +15,13 @@ export default async function KlantPortaal() {
     if (!session) {
         redirect("/inloggen")
     }
+
+    // Get user's maxProjects limit
+    const [userData] = await db
+        .select({ maxProjects: user.maxProjects })
+        .from(user)
+        .where(eq(user.id, session.user.id))
+        .limit(1);
 
     // Get own projects
     const ownProjects: Project[] = await db.select().from(projects).where(eq(projects.ownerId, session.user.id))
@@ -50,7 +57,11 @@ export default async function KlantPortaal() {
     return (
         <div className="space-y-4">
             <Title title="Klant Portaal" description="Hier kunt u uw project (websites) beheren." />
-            <Projects projects={allProjects} />
+            <Projects 
+                projects={allProjects} 
+                ownedProjectCount={ownProjects.length}
+                maxProjects={userData?.maxProjects ?? 2}
+            />
         </div>
     );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DescriptionSection from "./description-section";
 
 export default function BeforeStart({
     id
@@ -6,7 +7,7 @@ export default function BeforeStart({
     id: string;
 }) {
     return (
-        <div className="bg-[var(--dashboard-card)]  rounded-lg border-[var(--dashboard-card-border)] p-4 space-y-4">
+        <div className="bg-[var(--dashboard-card)] rounded-lg border-[var(--dashboard-card-border)] p-4 space-y-4">
             <h2 className="text-2xl font-semibold">Voordat u begint</h2>
             <p className="text-sm text-muted-foreground">
                 Voordat u begint met het indienen van een verzoek, is het van belang dat u een beeld voor ons heeft kunnen schetsen dit kan op meerdere manieren:
@@ -19,7 +20,7 @@ export default function BeforeStart({
                     <div>
                         <h3 className="text-lg font-semibold">Omschrijving met tekst</h3>
                         <p className="text-sm text-muted-foreground">
-                            Hieronde kunt u een omschrijving met tekst uploaden en aanpassen, hier kunnen ook maximaal <span className="text-white bg-destructive rounded-sm px-2">20mb</span> aan bestanden worden geüpload.
+                            Hieronder kunt u een omschrijving met tekst invullen en aanpassen, hier kunnen ook maximaal <span className="text-white bg-destructive rounded-sm px-2">20MB</span> aan bestanden worden geüpload.
                         </p>
                     </div>
                 </div>
@@ -35,6 +36,9 @@ export default function BeforeStart({
                     </div>
                 </div>
             </div>
+
+            {/* Beschrijving sectie met bestandsuploads */}
+            <DescriptionSection projectId={id} />
         </div>
     )
 }

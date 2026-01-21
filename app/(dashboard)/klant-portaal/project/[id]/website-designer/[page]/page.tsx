@@ -1,7 +1,6 @@
 import WebsiteDesigner from "@/components/dashboard/website-designer";
 import { db } from "@/lib/db";
-import { projectPages } from "@/lib/db/schema";
-import { initialData } from "@/lib/puck/config";
+import { projectPages, projects } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 
 // Formateer slug naar leesbare naam
@@ -23,20 +22,32 @@ export default async function WebsiteDesignerPage({
     const { id, page } = await params;
     const pageName = formatPageName(page);
 
-    const row = await db
-    .select()
-    .from(projectPages)
-    .where(and(eq(projectPages.projectId, id), eq(projectPages.slug, page)))
-    .limit(1);
+    // Fetch page data and project credits
+    const [pageRow, projectRow] = await Promise.all([
+        db
+            .select()
+            .from(projectPages)
+            .where(and(eq(projectPages.projectId, id), eq(projectPages.slug, page)))
+            .limit(1),
+        db
+            .select({ aiCredits: projects.aiCredits })
+            .from(projects)
+            .where(eq(projects.id, id))
+            .limit(1),
+    ]);
     
-    const initialData = JSON.parse(row[0].data);
+    const pageData = pageRow[0];
+    const initialData = JSON.parse(pageData.data);
+    const aiCredits = projectRow[0]?.aiCredits ?? 0;
 
     return (
         <WebsiteDesigner 
             pageName={pageName} 
-            projectId={id} 
+            projectId={id}
+            pageId={pageData.id}
             pageSlug={page}
-            initialData={initialData} 
+            initialData={initialData}
+            aiCredits={aiCredits}
         />
     );
 }

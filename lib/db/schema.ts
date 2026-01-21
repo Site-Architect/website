@@ -13,6 +13,7 @@ export const user = sqliteTable("user", {
     .notNull(),
   image: text("image"),
   stripeCustomerId: text("stripe_customer_id"),
+  maxProjects: integer("max_projects").default(2).notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
@@ -100,6 +101,10 @@ export const projects = sqliteTable("projects", {
   active: integer("active", { mode: "boolean" })
     .default(false)
     .notNull(),
+  aiCredits: integer("ai_credits").default(100).notNull(),
+  submitted: integer("submitted", { mode: "boolean" })
+    .default(false)
+    .notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
@@ -179,21 +184,125 @@ export const projectCollaborators = sqliteTable(
   ],
 );
 
+export const projectDescriptions = sqliteTable(
+  "project_descriptions",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    description: text("description"), // Omschrijving tekst
+    files: text("files").default("[]"), // JSON array van file objects [{url, name, size}]
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("project_descriptions_projectId_uq").on(table.projectId),
+  ],
+);
+
+export const promptLogs = sqliteTable(
+  "prompt_logs",
+  {
+    id: text("id").primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => projectPages.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    message: text("message").notNull(),
+    inputTokens: integer("input_tokens").notNull(),
+    outputTokens: integer("output_tokens").notNull(),
+    creditsUsed: integer("credits_used").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (table) => [
+    index("prompt_logs_pageId_idx").on(table.pageId),
+    index("prompt_logs_userId_idx").on(table.userId),
+    index("prompt_logs_createdAt_idx").on(table.createdAt),
+  ],
+);
+
+export const submissionLogs = sqliteTable(
+  "submission_logs",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    action: text("action", { enum: ["submitted", "withdrawn"] })
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (table) => [
+    index("submission_logs_projectId_idx").on(table.projectId),
+    index("submission_logs_userId_idx").on(table.userId),
+    index("submission_logs_createdAt_idx").on(table.createdAt),
+  ],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
+  promptLogs: many(promptLogs),
+  submissionLogs: many(submissionLogs),
 }));
 
-export const projectsRelations = relations(projects, ({ many }) => ({
+export const projectsRelations = relations(projects, ({ one, many }) => ({
   pages: many(projectPages),
   invites: many(projectInvites),
   collaborators: many(projectCollaborators),
+  description: one(projectDescriptions),
+  submissionLogs: many(submissionLogs),
 }));
 
-export const projectPagesRelations = relations(projectPages, ({ one }) => ({
+export const submissionLogsRelations = relations(submissionLogs, ({ one }) => ({
+  project: one(projects, {
+    fields: [submissionLogs.projectId],
+    references: [projects.id],
+  }),
+  user: one(user, {
+    fields: [submissionLogs.userId],
+    references: [user.id],
+  }),
+}));
+
+export const projectDescriptionsRelations = relations(projectDescriptions, ({ one }) => ({
+  project: one(projects, {
+    fields: [projectDescriptions.projectId],
+    references: [projects.id],
+  }),
+}));
+
+export const projectPagesRelations = relations(projectPages, ({ one, many }) => ({
   project: one(projects, {
     fields: [projectPages.projectId],
     references: [projects.id],
+  }),
+  promptLogs: many(promptLogs),
+}));
+
+export const promptLogsRelations = relations(promptLogs, ({ one }) => ({
+  page: one(projectPages, {
+    fields: [promptLogs.pageId],
+    references: [projectPages.id],
+  }),
+  user: one(user, {
+    fields: [promptLogs.userId],
+    references: [user.id],
   }),
 }));
 

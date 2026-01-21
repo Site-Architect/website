@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useRef, useMemo } from "react";
-import { ImagePlus, Send, X, Loader2, Paperclip, StopCircle, Sparkles, Plus, Trash2, Edit, Move, Code, Copy, Check, Clock } from "lucide-react";
+import { ImagePlus, Send, X, Loader2, Paperclip, StopCircle, Sparkles, Plus, Clock, AlertTriangle, Coins } from "lucide-react";
 import { Data } from "@measured/puck";
 import { config } from "@/lib/puck/config";
 import { extractComponentSchemas, DesignAction } from "@/lib/ai-design/types";
 import { useDesignStream } from "@/hooks/use-design-stream";
+import { MINIMUM_CREDITS_REQUIRED, hasEnoughCredits } from "@/lib/ai-design/credits";
 
 type UploadingFile = {
   id: string;
@@ -21,82 +22,39 @@ type UploadedFile = {
   previewUrl: string;
 };
 
-function ActionIcon({ type }: { type: DesignAction["type"] }) {
-  switch (type) {
-    case "insert":
-      return <Plus className="w-3 h-3 text-green-400" />;
-    case "remove":
-      return <Trash2 className="w-3 h-3 text-red-400" />;
-    case "update":
-      return <Edit className="w-3 h-3 text-blue-400" />;
-    case "move":
-      return <Move className="w-3 h-3 text-yellow-400" />;
-  }
-}
-
-function ActionItem({ action, index }: { action: DesignAction; index: number }) {
-  const getActionDescription = () => {
-    switch (action.type) {
-      case "insert":
-        return `Voeg ${action.componentType} toe op positie ${action.position}`;
-      case "remove":
-        return `Verwijder component ${action.componentId}`;
-      case "update":
-        return `Update component ${action.componentId}`;
-      case "move":
-        return `Verplaats component ${action.componentId} naar positie ${action.newPosition}`;
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-2 p-2 bg-white/5 rounded-lg animate-in fade-in slide-in-from-left-2 duration-300">
-      <div className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-        <ActionIcon type={action.type} />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs text-white/80 truncate">
-          {getActionDescription()}
-        </p>
-      </div>
-      <span className="text-[10px] text-white/40 shrink-0">#{index + 1}</span>
-    </div>
-  );
-}
-
 type CreateDesignTaskProps = {
   projectId: string;
+  pageId: string;
   pageSlug: string;
   currentData: Data;
-  onApplyAction: (action: DesignAction) => void; // Single action callback for auto-apply
+  onApplyAction: (action: DesignAction) => void;
+  aiCredits: number;
+  onCreditsUpdated: (newBalance: number, creditsUsed: number) => void;
 };
 
 export default function CreateDesignTask({ 
-  projectId, 
+  projectId,
+  pageId,
   pageSlug, 
   currentData, 
-  onApplyAction 
+  onApplyAction,
+  aiCredits,
+  onCreditsUpdated,
 }: CreateDesignTaskProps) {
   const [message, setMessage] = useState("");
   const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
-  const [showJson, setShowJson] = useState(false);
-  const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Extract component schemas once from the Puck config (client-side)
   const componentSchemas = useMemo(() => extractComponentSchemas(config), []);
   
-  // Use streaming hook with auto-apply callback
+  // Use streaming hook with auto-apply callback and credits update
   const { state: streamState, generate, cancel, reset } = useDesignStream({
     onAction: onApplyAction, // Auto-apply each action as it comes in
+    onCreditsUpdated, // Notify parent when credits are updated
   });
   
-  const handleCopyJson = () => {
-    navigator.clipboard.writeText(JSON.stringify(streamState.actions, null, 2));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const handleFileSelect = () => {
     fileInputRef.current?.click();
   };
@@ -174,8 +132,11 @@ export default function CreateDesignTask({
 
   const handleSend = async () => {
     if (!message.trim() && uploadedFiles.length === 0) return;
+    if (!hasEnoughCredits(aiCredits)) return;
     
     await generate({
+      projectId,
+      pageId,
       message,
       files: uploadedFiles.map((f) => ({
         id: f.id,
@@ -195,13 +156,13 @@ export default function CreateDesignTask({
     reset();
     setMessage("");
     setUploadedFiles([]);
-    setShowJson(false);
-    setCopied(false);
   };
 
   const hasContent = message.trim() || uploadedFiles.length > 0;
   const isUploading = uploadingFiles.length > 0;
   const showResults = streamState.isStreaming || streamState.actions.length > 0 || streamState.error;
+  const insufficientCredits = !hasEnoughCredits(aiCredits);
+  const lowCredits = aiCredits > 0 && aiCredits < 20; // Warning threshold
 
   return (
     <div className="m-3 mb-4">
@@ -215,43 +176,50 @@ export default function CreateDesignTask({
           </p>
         </div>
 
+        {/* Insufficient credits warning */}
+        {insufficientCredits && !showResults && (
+          <div className="mx-3 mt-3 flex items-center gap-2 bg-red-500/10 rounded-lg p-2.5 border border-red-500/20">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+            <div className="flex-1">
+              <span className="text-xs text-red-300">
+                Onvoldoende credits. Je hebt {aiCredits} credits, maar er zijn minimaal {MINIMUM_CREDITS_REQUIRED} nodig.
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Low credits warning */}
+        {lowCredits && !insufficientCredits && !showResults && (
+          <div className="mx-3 mt-3 flex items-center gap-2 bg-yellow-500/10 rounded-lg p-2.5 border border-yellow-500/20">
+            <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0" />
+            <div className="flex-1">
+              <span className="text-xs text-yellow-300">
+                Je hebt nog {aiCredits} credits. Vul je credits aan om te blijven genereren.
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Live Actions Display */}
         {showResults && (
           <div className="p-3 border-b border-white/10 space-y-3">
-            {/* Header with timer */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-purple-400" />
-                <span className="text-xs font-medium text-white/80">
-                  {streamState.isStreaming ? "AI genereert acties..." : `${streamState.actions.length} acties gegenereerd`}
-                </span>
-                {streamState.isStreaming && (
+            {/* Header with timer - only show during streaming */}
+            {streamState.isStreaming && (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                  <span className="text-xs font-medium text-white/80">
+                    AI genereert acties...
+                  </span>
                   <Loader2 className="w-3 h-3 animate-spin text-purple-400" />
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Timer */}
-                <div className="flex items-center gap-1 text-xs text-white/50">
-                  <Clock className="w-3 h-3" />
-                  <span className="font-mono">{streamState.elapsedTime.toFixed(1)}s</span>
                 </div>
-                {streamState.isDone && (
-                  <button
-                    onClick={handleDismissResult}
-                    className="text-xs text-white/50 hover:text-white/80 transition-colors"
-                  >
-                    Sluiten
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Actions List */}
-            {streamState.actions.length > 0 && (
-              <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
-                {streamState.actions.map((action, index) => (
-                  <ActionItem key={index} action={action} index={index} />
-                ))}
+                <div className="flex items-center gap-2">
+                  {/* Timer */}
+                  <div className="flex items-center gap-1 text-xs text-white/50">
+                    <Clock className="w-3 h-3" />
+                    <span className="font-mono">{streamState.elapsedTime.toFixed(1)}s</span>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -272,43 +240,19 @@ export default function CreateDesignTask({
               </div>
             )}
 
-            {/* Success state - auto-applied */}
-            {streamState.isDone && streamState.actions.length > 0 && !streamState.error && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 bg-green-500/10 rounded-lg p-2 border border-green-500/20">
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded-full bg-green-500/20 flex items-center justify-center">
-                      <svg className="w-2.5 h-2.5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                    <span className="text-xs text-green-300">
-                      {streamState.actions.length} acties toegepast
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setShowJson(!showJson)}
-                    className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-white/10 text-white/70 hover:bg-white/20 transition-colors"
-                  >
-                    <Code className="w-3 h-3" />
-                    {showJson ? "Verberg" : "JSON"}
-                  </button>
+            {/* Credits used display - only show when done */}
+            {streamState.isDone && streamState.usage && !streamState.error && (
+              <div className="flex items-center justify-between gap-2 bg-purple-500/10 rounded-lg p-2 border border-purple-500/20">
+                <div className="flex items-center gap-2">
+                  <Coins className="w-4 h-4 text-purple-400" />
+                  <span className="text-xs text-purple-300">
+                    {streamState.usage.creditsUsed} credit{streamState.usage.creditsUsed !== 1 ? 's' : ''} gebruikt
+                  </span>
                 </div>
-                
-                {/* JSON Preview */}
-                {showJson && (
-                  <div className="relative">
-                    <button
-                      onClick={handleCopyJson}
-                      className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium bg-white/10 text-white/70 hover:bg-white/20 transition-colors z-10"
-                    >
-                      {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      {copied ? "Gekopieerd!" : "Kopieer"}
-                    </button>
-                    <pre className="bg-black/40 rounded-lg p-3 text-[10px] text-green-300 overflow-auto max-h-[300px] font-mono">
-                      {JSON.stringify(streamState.actions, null, 2)}
-                    </pre>
-                  </div>
+                {streamState.newBalance !== null && (
+                  <span className="text-xs text-purple-300/70">
+                    Resterend: {streamState.newBalance}
+                  </span>
                 )}
               </div>
             )}
@@ -450,11 +394,11 @@ export default function CreateDesignTask({
           ) : (
             <button
               onClick={handleSend}
-              disabled={!hasContent || isUploading}
+              disabled={!hasContent || isUploading || insufficientCredits}
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium bg-white text-primary hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Verstuur</span>
+              <span>{insufficientCredits ? "Onvoldoende credits" : "Verstuur"}</span>
             </button>
           )}
         </div>

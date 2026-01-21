@@ -6,11 +6,11 @@ import { eq } from "drizzle-orm";
 
 export default async function ProjectPage({ params }: { params: { id: string } }) {
     const { id } = await params;
-    const project = await db.select().from(projects).where(eq(projects.id, id))
+    const [project] = await db.select().from(projects).where(eq(projects.id, id)).limit(1);
 
     return (
         <div className="space-y-4">
-            <ProjectPageHeader id={id} />
+            <ProjectPageHeader id={id} submitted={project?.submitted ?? false} />
             <BeforeStart id={id} />
         </div>
     )
