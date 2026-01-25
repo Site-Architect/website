@@ -4,11 +4,13 @@ import { db } from "./db";
 import { resend } from "./resend";
 import { EmailTemplate } from "@/components/email-template/verify";
 import { ResetPasswordTemplate } from "@/components/email-template/reset-password";
+import { OTPTemplate } from "@/components/email-template/otp";
 import * as schema from '@/lib/db/schema'
 import { emailOTP } from "better-auth/plugins"
 import stripe from "./stripe";
-import { user as userTable } from "./db/schema";
+import { user as userTable, userSettings } from "./db/schema";
 import { eq } from "drizzle-orm";
+import { logger } from "./logger";
 
 export const auth = betterAuth({
     database: drizzleAdapter(db, {
@@ -22,19 +24,23 @@ export const auth = betterAuth({
         enabled: true,
         requireEmailVerification: false,
         sendResetPassword: async ({user, url, token}, request) => {
+            try {
+                const { data, error } = await resend.emails.send({
+                    from: 'Site Architect <info@mail.sitearchitect.be>',
+                    to: [user.email],
+                    subject: 'Reset uw wachtwoord',
+                    react: ResetPasswordTemplate({ firstName: user.name, url }),
+                });
 
-            const { data, error } = await resend.emails.send({
-                from: 'Site Architect <info@mail.sitearchitect.be>',
-                to: [user.email],
-                subject: 'Reset uw wachtwoord',
-                react: ResetPasswordTemplate({ firstName: user.name, url }),
-            });
-
-            console.log("sendResetPassword", data, error);
+                if (error) {
+                    logger.error("Failed to send password reset email", error, { userId: user.id, email: user.email });
+                }
+            } catch (error) {
+                logger.error("Error in sendResetPassword", error, { userId: user.id, email: user.email });
+            }
         },
         onPasswordReset: async ({ user }, request) => {
-            // your logic here
-            console.log(`Password for user ${user.email} has been reset.`);
+            logger.info("Password reset completed", { userId: user.id, email: user.email });
         }
     },
     user: {
@@ -55,23 +61,50 @@ export const auth = betterAuth({
     plugins: [
 		emailOTP({
 			async sendVerificationOTP({ email, otp, type }) {
-                if (type === "forget-password") {
-                    console.log(email, otp, type);
+                try {
+                    const userRecord = await db
+                        .select()
+                        .from(userTable)
+                        .where(eq(userTable.email, email))
+                        .limit(1);
+
+                    const firstName = userRecord.length > 0 ? userRecord[0].name : "Gebruiker";
+                    const subject = type === "forget-password" 
+                        ? "Wachtwoord Reset Code" 
+                        : "Verificatie Code";
+
+                    const { data, error } = await resend.emails.send({
+                        from: 'Site Architect <info@mail.sitearchitect.be>',
+                        to: [email],
+                        subject: subject,
+                        react: OTPTemplate({ firstName, otp, type }),
+                    });
+
+                    if (error) {
+                        logger.error("Failed to send OTP email", error, { email });
+                    }
+                } catch (error) {
+                    logger.error("Error sending OTP email", error, { email });
                 }
 			}
 		}),
     ],
     emailVerification: {
         sendVerificationEmail: async ( { user, url, token }, request) => {
+            try {
+                const { data, error } = await resend.emails.send({
+                    from: 'Site Architect <info@mail.sitearchitect.be>',
+                    to: [user.email],
+                    subject: 'Verifieer je emailadres',
+                    react: EmailTemplate({ firstName: user.name, url }),
+                });
 
-            const { data, error } = await resend.emails.send({
-                from: 'Site Architect <info@mail.sitearchitect.be>',
-                to: [user.email],
-                subject: 'Verifieer je emailadres',
-                react: EmailTemplate({ firstName: user.name, url }),
-            });
-
-            console.log(data, error);
+                if (error) {
+                    logger.error("Failed to send verification email", error, { userId: user.id, email: user.email });
+                }
+            } catch (error) {
+                logger.error("Error sending verification email", error, { userId: user.id, email: user.email });
+            }
         },
     },
     baseURL: process.env.BETTER_AUTH_URL, 
@@ -107,9 +140,9 @@ export const auth = betterAuth({
                                 .where(eq(userTable.id, newUser.id));
                         }
 
-                        console.log(`Stripe customer created for user ${newUser.email}: ${customer.id}`);
+                        logger.info("Stripe customer created", { userId: newUser.id, email: newUser.email, customerId: customer.id });
                     } catch (error) {
-                        console.error(`Failed to create Stripe customer for user ${newUser.email}:`, error);
+                        logger.error("Failed to create Stripe customer", error, { userId: newUser.id, email: newUser.email });
                         // Don't throw - user creation should still succeed even if Stripe fails
                     }
                 },
@@ -117,6 +150,22 @@ export const auth = betterAuth({
         },
         session: {
             create: {
+                before: async (sessionData, ctx) => {
+                    try {
+                        const [settings] = await db
+                            .select()
+                            .from(userSettings)
+                            .where(eq(userSettings.userId, sessionData.userId))
+                            .limit(1);
+
+                        const timeoutMinutes = settings?.sessionTimeout ?? 30;
+                        const expiresAt = new Date();
+                        expiresAt.setMinutes(expiresAt.getMinutes() + timeoutMinutes);
+                        sessionData.expiresAt = expiresAt;
+                    } catch (error) {
+                        logger.error("Error setting custom session timeout", error, { userId: sessionData.userId });
+                    }
+                },
                 after: async (session, ctx) => {
                     try {
                         // Get the user from the session using internal adapter
@@ -147,10 +196,10 @@ export const auth = betterAuth({
                                 stripeCustomerId: customer.id,
                             });
 
-                            console.log(`Stripe customer created for existing user ${userWithStripe.email}: ${customer.id}`);
+                            logger.info("Stripe customer created for existing user", { userId: userWithStripe.id, email: userWithStripe.email, customerId: customer.id });
                         }
                     } catch (error) {
-                        console.error(`Failed to create Stripe customer for existing user:`, error);
+                        logger.error("Failed to create Stripe customer for existing user", error, { userId: session.userId });
                         // Don't throw - login should still succeed even if Stripe fails
                     }
                 },

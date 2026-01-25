@@ -9,6 +9,7 @@ import { LayoutDashboard } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { linksList } from "./links";
 import BackToDashboard from "./back-to-dashboard";
+import { logoConfig } from "./logo-config";
 
 export type Links = {
   label: string;
@@ -105,16 +106,27 @@ export function DashboardSidebar({children, role}: { children: React.ReactNode, 
 export const Logo = () => {
   return (
     <a
-      href="#"
-      className="relative z-20 flex items-center space-x-2 py-1 text-sm font-normal text-black"
+      href="/klant-portaal"
+      className="relative z-20 flex items-center space-x-2 py-1 text-sm font-normal"
     >
-      <div className="h-5 w-6 shrink-0 rounded-tl-lg rounded-tr-sm rounded-br-lg rounded-bl-sm bg-black dark:bg-white" />
+      {logoConfig.hasCustomLogo ? (
+        <Image
+          src={logoConfig.logoPath}
+          alt={logoConfig.logoAlt}
+          width={logoConfig.logoSize.width}
+          height={logoConfig.logoSize.height}
+          className="shrink-0"
+          unoptimized
+        />
+      ) : (
+        <div className="h-5 w-6 shrink-0 rounded-tl-lg rounded-tr-sm rounded-br-lg rounded-bl-sm bg-black dark:bg-white" />
+      )}
       <motion.span
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         className="font-medium whitespace-pre text-white"
       >
-        Site Architect
+        {logoConfig.logoText}
       </motion.span>
     </a>
   );
@@ -123,10 +135,21 @@ export const Logo = () => {
 export const LogoIcon = () => {
   return (
     <a
-      href="#"
-      className="relative z-20 flex items-center space-x-2 py-1 text-sm font-normal text-black"
+      href="/klant-portaal"
+      className="relative z-20 flex items-center space-x-2 py-1 text-sm font-normal"
     >
-      <div className="h-5 w-6 shrink-0 rounded-tl-lg rounded-tr-sm rounded-br-lg rounded-bl-sm bg-black dark:bg-white" />
+      {logoConfig.hasCustomLogo ? (
+        <Image
+          src={logoConfig.logoPath}
+          alt={logoConfig.logoAlt}
+          width={logoConfig.logoIconSize.width}
+          height={logoConfig.logoIconSize.height}
+          className="shrink-0"
+          unoptimized
+        />
+      ) : (
+        <div className="h-5 w-6 shrink-0 rounded-tl-lg rounded-tr-sm rounded-br-lg rounded-bl-sm bg-black dark:bg-white" />
+      )}
     </a>
   );
 }

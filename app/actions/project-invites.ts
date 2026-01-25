@@ -6,6 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { resend } from "@/lib/resend";
 import { ProjectInviteEmail } from "@/components/email-template/project-invite";
 import { ColleagueRemovedEmail } from "@/components/email-template/colleague-removed";
+import { shouldSendEmail } from "@/lib/utils/email-preferences";
 import crypto from "crypto";
 import { headers } from "next/headers";
 
@@ -131,30 +132,42 @@ export async function sendProjectInvite(
       createdAt: new Date(),
     });
 
-    // Send email
-    const headersList = await headers();
-    const host = headersList.get("host") || "localhost:3000";
-    const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-    const acceptUrl = `${protocol}://${host}/klant-portaal/accept-invite?token=${token}`;
+    // Check if invitee has email notifications enabled
+    const inviteeUser = await db
+      .select()
+      .from(user)
+      .where(eq(user.email, inviteeEmail))
+      .limit(1);
 
-    const { data, error } = await resend.emails.send({
-      from: "Site Architect <info@mail.sitearchitect.be>",
-      to: inviteeEmail,
-      subject: `Uitnodiging voor project: ${projectName}`,
-      react: ProjectInviteEmail({
-        inviterName,
-        inviterEmail,
-        projectName,
-        acceptUrl,
-      }),
-    });
-
-    if (error) {
-      console.error("Error sending invite:", error);
-      return { error: "Fout bij verzenden uitnodiging" };
+    let shouldSend = true;
+    if (inviteeUser.length > 0) {
+      shouldSend = await shouldSendEmail(inviteeUser[0].id, 'projectUpdates');
     }
 
-    console.log(data)
+    // Send email only if user preferences allow it
+    if (shouldSend) {
+      const headersList = await headers();
+      const host = headersList.get("host") || "localhost:3000";
+      const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
+      const acceptUrl = `${protocol}://${host}/klant-portaal/accept-invite?token=${token}`;
+
+      const { data, error } = await resend.emails.send({
+        from: "Site Architect <info@mail.sitearchitect.be>",
+        to: inviteeEmail,
+        subject: `Uitnodiging voor project: ${projectName}`,
+        react: ProjectInviteEmail({
+          inviterName,
+          inviterEmail,
+          projectName,
+          acceptUrl,
+        }),
+      });
+
+      if (error) {
+        console.error("Error sending invite:", error);
+        return { error: "Fout bij verzenden uitnodiging" };
+      }
+    }
 
     return { success: true, inviteId };
   } catch (error) {
@@ -197,17 +210,31 @@ export async function removeProjectCollaborator(
         )
       );
 
-    // Send email notification
-    await resend.emails.send({
-      from: "Site Architect <noreply@sitearchitect.nl>",
-      to: collaboratorEmail,
-      subject: `Toegang ingetrokken voor project: ${projectName}`,
-      react: ColleagueRemovedEmail({
-        removedByName,
-        removedByEmail,
-        projectName,
-      }),
-    });
+    // Check if collaborator has email notifications enabled
+    const collaboratorUser = await db
+      .select()
+      .from(user)
+      .where(eq(user.email, collaboratorEmail))
+      .limit(1);
+
+    let shouldSend = true;
+    if (collaboratorUser.length > 0) {
+      shouldSend = await shouldSendEmail(collaboratorUser[0].id, 'projectUpdates');
+    }
+
+    // Send email only if user preferences allow it
+    if (shouldSend) {
+      await resend.emails.send({
+        from: "Site Architect <noreply@sitearchitect.nl>",
+        to: collaboratorEmail,
+        subject: `Toegang ingetrokken voor project: ${projectName}`,
+        react: ColleagueRemovedEmail({
+          removedByName,
+          removedByEmail,
+          projectName,
+        }),
+      });
+    }
 
     return { success: true };
   } catch (error) {

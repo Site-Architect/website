@@ -7,6 +7,7 @@ import { createSubscription } from "@/lib/stripe/invoices";
 import stripe from "@/lib/stripe";
 import { resend } from "@/lib/resend";
 import { SubscriptionSetupEmailTemplate } from "@/components/email-template/subscription-setup";
+import { shouldSendEmail } from "@/lib/utils/email-preferences";
 
 // Helper to check if user is admin
 async function requireAdmin(request: NextRequest) {
@@ -125,32 +126,37 @@ export async function POST(request: NextRequest) {
     // Send email to customer with checkout link if requested
     if (sendEmail && checkoutResult.checkoutUrl) {
       try {
-        const currencyUpper = currency.toUpperCase();
-        const intervalText = interval === "month" ? "maandelijks" : interval === "year" ? "jaarlijks" : interval;
-        
-        // Format items for email
-        const emailItems = subscriptionItems.map(item => ({
-          description: item.description,
-          amount: parseFloat(item.amount).toFixed(2),
-        }));
+        // Check if user has marketing emails enabled
+        const userWantsEmail = await shouldSendEmail(userId, 'marketing');
 
-        // Calculate total
-        const totalAmount = subscriptionItems.reduce((sum, item) => sum + parseFloat(item.amount), 0);
+        if (userWantsEmail) {
+          const currencyUpper = currency.toUpperCase();
+          const intervalText = interval === "month" ? "maandelijks" : interval === "year" ? "jaarlijks" : interval;
+          
+          // Format items for email
+          const emailItems = subscriptionItems.map(item => ({
+            description: item.description,
+            amount: parseFloat(item.amount).toFixed(2),
+          }));
 
-        await resend.emails.send({
-          from: "Site Architect <info@mail.sitearchitect.be>",
-          to: [userData.email],
-          subject: "Activeer uw abonnement - Betaalmethode toevoegen",
-          react: SubscriptionSetupEmailTemplate({
-            firstName: userData.name || "Klant",
-            checkoutUrl: checkoutResult.checkoutUrl!,
-            description: mainDescription,
-            items: emailItems,
-            totalAmount: totalAmount.toFixed(2),
-            currency: currencyUpper,
-            interval: intervalText,
-          }),
-        });
+          // Calculate total
+          const totalAmount = subscriptionItems.reduce((sum, item) => sum + parseFloat(item.amount), 0);
+
+          await resend.emails.send({
+            from: "Site Architect <info@mail.sitearchitect.be>",
+            to: [userData.email],
+            subject: "Activeer uw abonnement - Betaalmethode toevoegen",
+            react: SubscriptionSetupEmailTemplate({
+              firstName: userData.name || "Klant",
+              checkoutUrl: checkoutResult.checkoutUrl!,
+              description: mainDescription,
+              items: emailItems,
+              totalAmount: totalAmount.toFixed(2),
+              currency: currencyUpper,
+              interval: intervalText,
+            }),
+          });
+        }
       } catch (emailError) {
         console.error("Failed to send subscription setup email:", emailError);
         // Don't fail the request if email fails

@@ -2,6 +2,8 @@ import WebsiteDesigner from "@/components/dashboard/website-designer";
 import { db } from "@/lib/db";
 import { projectPages, projects } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 // Formateer slug naar leesbare naam
 function formatPageName(slug: string): string {
@@ -40,6 +42,12 @@ export default async function WebsiteDesignerPage({
     const initialData = JSON.parse(pageData.data);
     const aiCredits = projectRow[0]?.aiCredits ?? 0;
 
+    const session = await auth.api.getSession({
+        headers: await headers(),
+    });
+
+    const isAdmin = session?.user?.role === "admin";
+
     return (
         <WebsiteDesigner 
             pageName={pageName} 
@@ -48,6 +56,7 @@ export default async function WebsiteDesignerPage({
             pageSlug={page}
             initialData={initialData}
             aiCredits={aiCredits}
+            isAdmin={isAdmin}
         />
     );
 }

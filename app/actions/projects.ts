@@ -19,7 +19,8 @@ export async function getUserProjects(userId: string) {
 
     return { success: true, projects: userProjects };
   } catch (error) {
-    console.error("Error fetching user projects:", error);
+    const { logger } = await import("@/lib/logger");
+    logger.error("Error fetching user projects", error, { userId });
     return { success: false, error: "Failed to fetch projects", projects: [] };
   }
 }
@@ -61,7 +62,8 @@ export async function updateProjectActive(projectId: string, active: boolean) {
 
     return { success: true };
   } catch (error) {
-    console.error("Error updating project active status:", error);
+    const { logger } = await import("@/lib/logger");
+    logger.error("Error updating project active status", error, { projectId, active });
     return { success: false, error: "Failed to update project" };
   }
 }
@@ -160,7 +162,14 @@ export async function createProject(name: string) {
       message: "Project succesvol aangemaakt" 
     };
   } catch (error) {
-    console.error("Error creating project:", error);
+    const { logger } = await import("@/lib/logger");
+    // Get session for logging if available
+    try {
+      const session = await auth.api.getSession({ headers: await headers() });
+      logger.error("Error creating project", error, { userId: session?.user?.id || "unknown", name: name.trim() });
+    } catch {
+      logger.error("Error creating project", error, { name: name.trim() });
+    }
     return { success: false, error: "Er is een fout opgetreden bij het aanmaken van het project" };
   }
 }
@@ -250,7 +259,8 @@ export async function submitProject(projectId: string) {
       message: "Project succesvol ingediend" 
     };
   } catch (error) {
-    console.error("Error submitting project:", error);
+    const { logger } = await import("@/lib/logger");
+    logger.error("Error submitting project", error, { projectId });
     return { success: false, error: "Er is een fout opgetreden bij het indienen van het project" };
   }
 }
@@ -313,7 +323,8 @@ export async function withdrawProject(projectId: string) {
       message: "Indiening succesvol ingetrokken" 
     };
   } catch (error) {
-    console.error("Error withdrawing project:", error);
+    const { logger } = await import("@/lib/logger");
+    logger.error("Error withdrawing project", error, { projectId });
     return { success: false, error: "Er is een fout opgetreden bij het intrekken van de indiening" };
   }
 }
@@ -350,7 +361,13 @@ export async function getUserProjectLimit() {
       maxProjects: userData?.maxProjects ?? 2,
     };
   } catch (error) {
-    console.error("Error getting project limit:", error);
+    const { logger } = await import("@/lib/logger");
+    try {
+      const session = await auth.api.getSession({ headers: await headers() });
+      logger.error("Error getting project limit", error, { userId: session?.user?.id || "unknown" });
+    } catch {
+      logger.error("Error getting project limit", error);
+    }
     return { success: false, error: "Failed to get limit", currentCount: 0, maxProjects: 2 };
   }
 }

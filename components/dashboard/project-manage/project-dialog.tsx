@@ -37,6 +37,7 @@ import {
   XCircle,
   ClipboardList
 } from "lucide-react";
+import { ImagePreview } from "@/components/dashboard/project-page/before-start/image-preview";
 import { getProjectPagesWithLogs, PageWithLogs } from "@/app/actions/design/logs";
 import { toggleProjectActive, updateProjectCredits, getPageDataAdmin, removeProjectFileAdmin } from "@/app/actions/admin/projects";
 import { getProjectDescription, type ProjectFile } from "@/app/actions/project-description";
@@ -423,54 +424,142 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
                           </p>
                         </div>
                       ) : (
-                        <div className="space-y-2">
-                          {files.map((file) => (
-                            <div
-                              key={file.url}
-                              className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
-                            >
-                              <div className="flex items-center gap-3 min-w-0 flex-1">
-                                {getFileIcon(file.name)}
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-medium truncate">
-                                    {file.name}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {formatFileSize(file.size)}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  asChild
-                                  className="h-8 w-8 p-0"
-                                >
-                                  <a
-                                    href={file.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    <Download className="size-4" />
-                                  </a>
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleRemoveFile(file.url)}
-                                  disabled={removingFileUrl === file.url}
-                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                >
-                                  {removingFileUrl === file.url ? (
-                                    <Loader2 className="size-4 animate-spin" />
-                                  ) : (
-                                    <Trash2 className="size-4" />
-                                  )}
-                                </Button>
+                        <div className="space-y-4">
+                          {/* Foto's grid */}
+                          {files.some(f => {
+                            const ext = f.name.split(".").pop()?.toLowerCase();
+                            return ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ext || "");
+                          }) && (
+                            <div>
+                              <p className="text-sm font-medium mb-3">Afbeeldingen</p>
+                              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                {files
+                                  .filter(file => {
+                                    const ext = file.name.split(".").pop()?.toLowerCase();
+                                    return ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ext || "");
+                                  })
+                                  .map((file) => (
+                                    <div
+                                      key={file.url}
+                                      className="group relative aspect-square bg-muted rounded-lg overflow-hidden border border-border hover:border-primary transition-colors"
+                                    >
+                                      <a
+                                        href={file.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block w-full h-full relative"
+                                      >
+                                        <ImagePreview
+                                          src={file.url}
+                                          alt={file.name}
+                                          fileName={file.name}
+                                        />
+                                      </a>
+                                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                                        <div className="flex items-center gap-2">
+                                          <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            asChild
+                                            className="h-8"
+                                          >
+                                            <a
+                                              href={file.url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                            >
+                                              <Download className="size-3 mr-1" />
+                                              Openen
+                                            </a>
+                                          </Button>
+                                          <Button
+                                            variant="destructive"
+                                            size="sm"
+                                            onClick={() => handleRemoveFile(file.url)}
+                                            disabled={removingFileUrl === file.url}
+                                            className="h-8"
+                                          >
+                                            {removingFileUrl === file.url ? (
+                                              <Loader2 className="size-3 animate-spin" />
+                                            ) : (
+                                              <Trash2 className="size-3" />
+                                            )}
+                                          </Button>
+                                        </div>
+                                      </div>
+                                      <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <p className="text-xs truncate">{file.name}</p>
+                                        <p className="text-xs text-white/70">{formatFileSize(file.size)}</p>
+                                      </div>
+                                    </div>
+                                  ))}
                               </div>
                             </div>
-                          ))}
+                          )}
+
+                          {/* Andere bestanden lijst */}
+                          {files.some(f => {
+                            const ext = f.name.split(".").pop()?.toLowerCase();
+                            return !["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ext || "");
+                          }) && (
+                            <div>
+                              <p className="text-sm font-medium mb-3">Andere bestanden</p>
+                              <div className="space-y-2">
+                                {files
+                                  .filter(file => {
+                                    const ext = file.name.split(".").pop()?.toLowerCase();
+                                    return !["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ext || "");
+                                  })
+                                  .map((file) => (
+                                    <div
+                                      key={file.url}
+                                      className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                                    >
+                                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                                        {getFileIcon(file.name)}
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-sm font-medium truncate">
+                                            {file.name}
+                                          </p>
+                                          <p className="text-xs text-muted-foreground">
+                                            {formatFileSize(file.size)}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-1 shrink-0">
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          asChild
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <a
+                                            href={file.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                          >
+                                            <Download className="size-4" />
+                                          </a>
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => handleRemoveFile(file.url)}
+                                          disabled={removingFileUrl === file.url}
+                                          className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                        >
+                                          {removingFileUrl === file.url ? (
+                                            <Loader2 className="size-4 animate-spin" />
+                                          ) : (
+                                            <Trash2 className="size-4" />
+                                          )}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

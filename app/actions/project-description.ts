@@ -56,7 +56,10 @@ export async function saveProjectDescription(
     // Update bestaande
     await db
       .update(projectDescriptions)
-      .set({ description })
+      .set({ 
+        description,
+        updatedAt: new Date(),
+      })
       .where(eq(projectDescriptions.projectId, projectId));
   } else {
     // Maak nieuwe aan
@@ -65,6 +68,8 @@ export async function saveProjectDescription(
       projectId,
       description,
       files: "[]",
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
   }
 
@@ -108,7 +113,10 @@ export async function addProjectFile(
 
     await db
       .update(projectDescriptions)
-      .set({ files: JSON.stringify(currentFiles) })
+      .set({ 
+        files: JSON.stringify(currentFiles),
+        updatedAt: new Date(),
+      })
       .where(eq(projectDescriptions.projectId, projectId));
   } else {
     // Maak nieuwe beschrijving aan met het bestand
@@ -118,6 +126,8 @@ export async function addProjectFile(
       projectId,
       description: "",
       files: JSON.stringify(currentFiles),
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
   }
 
@@ -149,7 +159,10 @@ export async function removeProjectFile(projectId: string, fileUrl: string) {
 
   await db
     .update(projectDescriptions)
-    .set({ files: JSON.stringify(updatedFiles) })
+    .set({ 
+      files: JSON.stringify(updatedFiles),
+      updatedAt: new Date(),
+    })
     .where(eq(projectDescriptions.projectId, projectId));
 
   return { success: true, files: updatedFiles };

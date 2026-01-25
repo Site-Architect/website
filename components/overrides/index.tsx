@@ -3,12 +3,13 @@
 import { Button, usePuck } from "@measured/puck";
 import type { Overrides } from "@measured/puck";
 import type { ReactNode } from "react";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Download } from "lucide-react";
+import { toast } from "sonner";
 
 // ============================================
-// CUSTOM HEADER ACTIONS (Pagina opslaan knop)
+// CUSTOM HEADER ACTIONS (Pagina opslaan knop + Export voor admins)
 // ============================================
-export const CustomHeaderActions = () => {
+export const CustomHeaderActions = ({ isAdmin = false }: { isAdmin?: boolean }) => {
   const { appState } = usePuck();
 
   const handleSave = () => {
@@ -16,10 +17,44 @@ export const CustomHeaderActions = () => {
     window.dispatchEvent(event);
   };
 
+  const handleExport = () => {
+    try {
+      // Get page slug from URL or use default
+      const pathParts = window.location.pathname.split("/");
+      const pageSlug = pathParts[pathParts.length - 1] || "website-design";
+      const date = new Date().toISOString().split("T")[0];
+      
+      const jsonString = JSON.stringify(appState.data, null, 2);
+      const blob = new Blob([jsonString], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `website-design-${pageSlug}-${date}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success("Website design geëxporteerd", {
+        description: "Het JSON bestand is gedownload",
+      });
+    } catch (error) {
+      toast.error("Export mislukt", {
+        description: "Er is een fout opgetreden bij het exporteren",
+      });
+    }
+  };
+
   return (
-    <Button onClick={handleSave} icon={<SaveIcon />}>
-      Pagina opslaan
-    </Button>
+    <div className="flex items-center gap-2">
+      {isAdmin && (
+        <Button onClick={handleExport} icon={<DownloadIcon />} variant="secondary">
+          Exporteer JSON
+        </Button>
+      )}
+      <Button onClick={handleSave} icon={<SaveIcon />}>
+        Pagina opslaan
+      </Button>
+    </div>
   );
 };
 
@@ -76,10 +111,31 @@ const SaveIcon = () => (
 );
 
 // ============================================
+// DOWNLOAD ICON
+// ============================================
+const DownloadIcon = () => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    width="16" 
+    height="16" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round"
+  >
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+    <polyline points="7 10 12 15 17 10"/>
+    <line x1="12" y1="15" x2="12" y2="3"/>
+  </svg>
+);
+
+// ============================================
 // EXPORT OVERRIDES
 // ============================================
-export const overrides: Partial<Overrides> = {
-  headerActions: CustomHeaderActions,
+export const getOverrides = (isAdmin: boolean = false): Partial<Overrides> => ({
+  headerActions: () => <CustomHeaderActions isAdmin={isAdmin} />,
   drawer: CustomDrawer,
   drawerItem: CustomDrawerItem,
-};
+});

@@ -1,6 +1,10 @@
 import stripe from "./index";
 import { resend } from "../resend";
 import { InvoiceEmailTemplate } from "@/components/email-template/invoice";
+import { shouldSendEmail } from "@/lib/utils/email-preferences";
+import { db } from "@/lib/db";
+import { user } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 export interface InvoiceItem {
   description: string;
@@ -209,6 +213,23 @@ export async function sendInvoiceEmail(
         day: "numeric",
       })
     : undefined;
+
+  // Check if user has email notifications enabled
+  const userRecord = await db
+    .select()
+    .from(user)
+    .where(eq(user.email, userEmail))
+    .limit(1);
+
+  let shouldSend = true;
+  if (userRecord.length > 0) {
+    shouldSend = await shouldSendEmail(userRecord[0].id, 'notifications');
+  }
+
+  // Send email only if user preferences allow it
+  if (!shouldSend) {
+    return { skipped: true, reason: "User has email notifications disabled" };
+  }
 
   const { data, error } = await resend.emails.send({
     from: "Site Architect <info@mail.sitearchitect.be>",

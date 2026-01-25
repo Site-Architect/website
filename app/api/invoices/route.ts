@@ -8,6 +8,7 @@ import {
   getInvoicesByCustomer,
   sendInvoiceEmail,
 } from "@/lib/stripe/invoices";
+import { shouldSendEmail } from "@/lib/utils/email-preferences";
 
 // Helper to check if user is admin
 async function requireAdmin(request: NextRequest) {
@@ -110,8 +111,8 @@ export async function GET(request: NextRequest) {
           hostedInvoiceUrl: invoice.hosted_invoice_url,
           invoicePdf: invoice.invoice_pdf,
           description: invoice.description,
-          subscription: invoice.subscription,
-          customer: invoice.customer,
+          subscription: (invoice as any).subscription || null,
+          customer: typeof invoice.customer === "string" ? invoice.customer : "",
           metadata: invoice.metadata || {},
           projectId: projectId,
           projectName: projectName,
@@ -228,7 +229,12 @@ export async function POST(request: NextRequest) {
     // Send email if requested
     if (sendEmail) {
       try {
+        // Check if user has email notifications enabled
+        const userWantsEmail = await shouldSendEmail(userId, 'notifications');
+        
+        if (userWantsEmail) {
         await sendInvoiceEmail(invoice, userData.email, userData.name);
+        }
       } catch (emailError) {
         console.error("Failed to send invoice email:", emailError);
         // Don't fail the request if email fails

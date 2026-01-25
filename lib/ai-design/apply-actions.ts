@@ -222,7 +222,7 @@ function buildComponent(nested: NestedComponent): ComponentData | null {
   
   return {
     type: nested.type,
-    props: normalizedProps,
+    props: normalizedProps as { [x: string]: any; id: string },
   };
 }
 
@@ -281,7 +281,7 @@ function updateComponentInArray(
       }
       
       console.log(`[Apply] Updated: ${targetId}`);
-      return { ...comp, props: mergedProps };
+      return { ...comp, props: mergedProps as { [x: string]: any; id: string } };
     }
     
     // Recurse into slots
@@ -301,7 +301,7 @@ function updateComponentInArray(
     }
     
     if (updated) {
-      return { ...comp, props: newCompProps };
+      return { ...comp, props: newCompProps as { [x: string]: any; id: string } };
     }
     
     return comp;
@@ -336,7 +336,7 @@ function removeComponentFromArray(
       }
     }
     
-    result.push({ ...comp, props: newCompProps });
+    result.push({ ...comp, props: newCompProps as { [x: string]: any; id: string } });
   }
   
   return result;

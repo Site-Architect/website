@@ -4,12 +4,15 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useScroll, useTransform, motion, useMotionValue } from "framer-motion";
 
+import Image from "next/image";
+
 type ProcessCardProps = {
     title: string;
     heading: string;
     description: string;
     features: string[];
     chartData?: number[];
+    image?: string;
     index: number;
     totalCards: number;
 };
@@ -19,6 +22,7 @@ export default function ProcessCard({
     heading, 
     description, 
     features,
+    image,
     index,
     totalCards
 }: ProcessCardProps) {
@@ -71,7 +75,28 @@ export default function ProcessCard({
                     transition={{ type: "spring", stiffness: 100, damping: 20 }}
                     className="bg-card grid gap-10 grid-cols-1 lg:grid-cols-2 items-center justify-between rounded-2xl p-8"
                 >
-                    <div className="h-96 bg-primary/10 rounded-2xl" />
+                    <div className="h-96 bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 rounded-2xl flex items-center justify-center relative overflow-hidden">
+                        {image ? (
+                            <Image
+                                src={image}
+                                alt={heading}
+                                width={800}
+                                height={600}
+                                className="object-cover w-full h-full rounded-2xl"
+                                onError={(e) => {
+                                    // Fallback to gradient if image fails
+                                    const parent = e.currentTarget.parentElement;
+                                    if (parent) {
+                                        parent.innerHTML = '<div class="absolute inset-0 flex items-center justify-center"><div class="w-64 h-64 bg-primary/20 rounded-full blur-3xl"></div></div>';
+                                    }
+                                }}
+                            />
+                        ) : (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="w-64 h-64 bg-primary/20 rounded-full blur-3xl" />
+                            </div>
+                        )}
+                    </div>
                     <div className="space-y-6">
                         <div className="flex items-center gap-2">
                             <div className="w-2 h-2 rounded-full bg-primary"></div>
@@ -129,8 +154,27 @@ export default function ProcessCard({
                 }}
                 className="bg-card grid gap-10 grid-cols-1 lg:grid-cols-2 items-center justify-between rounded-2xl p-8"
             >
-                <div className="h-96 bg-primary/10 rounded-2xl">
-
+                <div className="h-96 bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 rounded-2xl flex items-center justify-center relative overflow-hidden">
+                    {image ? (
+                        <Image
+                            src={image}
+                            alt={heading}
+                            width={800}
+                            height={600}
+                            className="object-cover w-full h-full rounded-2xl"
+                            onError={(e) => {
+                                // Fallback to gradient if image fails
+                                const parent = e.currentTarget.parentElement;
+                                if (parent) {
+                                    parent.innerHTML = '<div class="absolute inset-0 flex items-center justify-center"><div class="w-64 h-64 bg-primary/20 rounded-full blur-3xl"></div></div>';
+                                }
+                            }}
+                        />
+                    ) : (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-64 h-64 bg-primary/20 rounded-full blur-3xl" />
+                        </div>
+                    )}
                 </div>
                 <div className="space-y-6">
                     <div className="flex items-center gap-2">

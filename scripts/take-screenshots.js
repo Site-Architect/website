@@ -1,0 +1,668 @@
+/**
+ * Script om screenshots te maken van de website voor de Process sectie.
+ * Gebruikt Playwright om de website te openen en screenshots te maken.
+ */
+
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+
+// Basis URL - pas aan naar jouw lokale of productie URL
+const BASE_URL = process.env.SCREENSHOT_BASE_URL || 'http://localhost:3000';
+
+// Output directory
+const OUTPUT_DIR = path.join(__dirname, '..', 'public', 'screenshots');
+if (!fs.existsSync(OUTPUT_DIR)) {
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+}
+
+// Screenshot configuratie
+const SCREENSHOT_CONFIG = {
+  width: 1200,
+  height: 800,
+  deviceScaleFactor: 2, // Hoge resolutie voor scherpe screenshots
+};
+
+// Pagina's om te screenshoten
+const PAGES = [
+  {
+    name: 'consultatie',
+    url: '/contact',
+    description: 'Contact pagina voor consultatie',
+    waitSelector: 'h1',
+    waitTime: 3000,
+    scrollTo: null, // Screenshot vanaf top
+  },
+  {
+    name: 'ontwerp',
+    url: null, // Wordt dynamisch bepaald na login
+    description: 'Website Designer (ontwerp)',
+    waitSelector: 'main',
+    waitTime: 5000,
+    requiresAuth: true,
+    requiresProject: true,
+    scrollTo: null,
+    fallbackUrl: '/diensten/webdesign',
+    note: 'Screenshot van Website Designer interface',
+  },
+  {
+    name: 'ontwikkeling',
+    url: '/klant-portaal',
+    description: 'Project Dashboard (ontwikkeling)',
+    waitSelector: 'main',
+    waitTime: 4000,
+    requiresAuth: true,
+    scrollTo: null,
+    fallbackUrl: '/diensten/webontwikkeling',
+    note: 'Screenshot van Project Dashboard',
+  },
+  {
+    name: 'lancering',
+    url: '/',
+    description: 'Homepage met live website',
+    waitSelector: 'main',
+    waitTime: 3000,
+    scrollTo: null,
+  },
+];
+
+async function takeScreenshot(page, config, projectId = null) {
+  const outputPath = path.join(OUTPUT_DIR, `${config.name}.png`);
+  
+  try {
+    console.log(`\n📸 ${config.description}`);
+    
+    // Bepaal URL - kan dynamisch zijn voor project-specifieke pagina's
+    let targetUrl = config.url;
+    if (config.requiresProject && projectId) {
+      // Voor website designer: gebruik project ID
+      if (config.name === 'ontwerp') {
+        // Probeer eerst de website designer list pagina
+        targetUrl = `/klant-portaal/project/${projectId}/website-designer`;
+      }
+    }
+    
+    // Als geen URL beschikbaar is, gebruik fallback
+    if (!targetUrl && config.fallbackUrl) {
+      targetUrl = config.fallbackUrl;
+    }
+    
+    if (!targetUrl) {
+      throw new Error('Geen URL beschikbaar voor deze screenshot');
+    }
+    
+    console.log(`   URL: ${BASE_URL}${targetUrl}`);
+    
+    // Navigeer naar de pagina
+    await page.goto(`${BASE_URL}${targetUrl}`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    });
+    
+    // Check of we geredirect zijn naar login
+    const currentUrl = page.url();
+    if (currentUrl.includes('/inloggen') || currentUrl.includes('/login')) {
+      if (config.fallbackUrl) {
+        console.log(`   ⚠️  Redirect naar login gedetecteerd, gebruik fallback: ${config.fallbackUrl}`);
+        await page.goto(`${BASE_URL}${config.fallbackUrl}`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+      } else {
+        throw new Error('Authenticatie vereist en geen fallback URL beschikbaar');
+      }
+    }
+    
+    // Wacht op specifieke selector als opgegeven
+    if (config.waitSelector) {
+      try {
+        await page.waitForSelector(config.waitSelector, { timeout: 10000 });
+        console.log(`   ✓ Selector "${config.waitSelector}" gevonden`);
+      } catch (e) {
+        console.log(`   ⚠️  Selector "${config.waitSelector}" niet gevonden, doorgaan...`);
+      }
+    }
+    
+    // Wacht even voor animaties en rendering
+    await page.waitForTimeout(config.waitTime || 2000);
+    
+    // Scroll naar boven om consistentie te garanderen
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    
+    // Wacht tot alle animaties klaar zijn
+    await page.evaluate(() => {
+      return new Promise((resolve) => {
+        if (document.readyState === 'complete') {
+          resolve();
+        } else {
+          window.addEventListener('load', resolve);
+        }
+      });
+    });
+    
+    // Extra wachttijd voor CSS animaties
+    await page.waitForTimeout(1000);
+    
+    // Verberg scrollbars voor mooiere screenshots
+    await page.addStyleTag({
+      content: `
+        ::-webkit-scrollbar { display: none !important; }
+        * { scrollbar-width: none !important; }
+      `
+    });
+    
+    // Maak screenshot met hoge kwaliteit
+    await page.screenshot({
+      path: outputPath,
+      width: SCREENSHOT_CONFIG.width,
+      height: SCREENSHOT_CONFIG.height,
+      fullPage: false,
+      animations: 'disabled', // Disable animaties voor consistente screenshots
+      clip: {
+        x: 0,
+        y: 0,
+        width: SCREENSHOT_CONFIG.width,
+        height: SCREENSHOT_CONFIG.height,
+      },
+    });
+    
+    console.log(`   ✅ Screenshot opgeslagen: ${outputPath}`);
+    return true;
+    
+  } catch (error) {
+    console.error(`   ❌ Fout bij screenshot ${config.name}:`, error.message);
+    
+    // Probeer fallback als beschikbaar
+    if (config.fallbackUrl && !error.message.includes('fallback')) {
+      console.log(`   🔄 Probeer fallback URL: ${config.fallbackUrl}`);
+      try {
+        await page.goto(`${BASE_URL}${config.fallbackUrl}`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+        await page.waitForTimeout(3000);
+        await page.screenshot({
+          path: outputPath,
+          width: SCREENSHOT_CONFIG.width,
+          height: SCREENSHOT_CONFIG.height,
+          fullPage: false,
+          animations: 'disabled',
+        });
+        console.log(`   ✅ Fallback screenshot opgeslagen: ${outputPath}`);
+        return true;
+      } catch (fallbackError) {
+        console.error(`   ❌ Fallback ook gefaald:`, fallbackError.message);
+      }
+    }
+    
+    return false;
+  }
+}
+
+async function checkServer() {
+  try {
+    const http = require('http');
+    return new Promise((resolve) => {
+      const req = http.get(BASE_URL, (res) => {
+        resolve(res.statusCode === 200 || res.statusCode === 404); // 404 is ok, betekent server draait
+      });
+      req.on('error', () => resolve(false));
+      req.setTimeout(3000, () => {
+        req.destroy();
+        resolve(false);
+      });
+    });
+  } catch (e) {
+    return false;
+  }
+}
+
+async function loginIfNeeded(page, email, password) {
+  // Check of we al ingelogd zijn
+  await page.goto(`${BASE_URL}/klant-portaal`, { waitUntil: 'networkidle' });
+  const currentUrl = page.url();
+  
+  if (!currentUrl.includes('/inloggen') && !currentUrl.includes('/login')) {
+    console.log('   ✓ Al ingelogd of geen login vereist');
+    return true;
+  }
+  
+  if (!email || !password) {
+    console.log('   ⚠️  Login vereist maar geen credentials opgegeven');
+    return false;
+  }
+  
+  console.log('   🔐 Proberen in te loggen...');
+  
+  try {
+    // Navigeer naar login pagina
+    await page.goto(`${BASE_URL}/inloggen`, { waitUntil: 'networkidle' });
+    
+    // Wacht op form velden
+    await page.waitForSelector('input[id="email"]', { timeout: 5000 });
+    await page.waitForSelector('input[id="password"]', { timeout: 5000 });
+    
+    // Vul login formulier in
+    await page.fill('input[id="email"]', email);
+    await page.fill('input[id="password"]', password);
+    
+    // Wacht even voor eventuele validatie
+    await page.waitForTimeout(500);
+    
+    // Klik op login button - zoek naar button met "Login" tekst
+    try {
+      // Probeer eerst button met "Login" tekst te vinden
+      await page.click('button:has-text("Login")');
+    } catch (e) {
+      // Fallback: klik op submit button
+      try {
+        await page.click('button[type="submit"]');
+      } catch (e2) {
+        // Laatste fallback: klik op eerste button
+        await page.click('button');
+      }
+    }
+    
+    // Wacht op redirect (max 15 seconden)
+    await page.waitForURL(url => !url.includes('/inloggen') && !url.includes('/login'), { 
+      timeout: 15000,
+      waitUntil: 'networkidle'
+    });
+    
+    // Extra check: wacht tot we op klant-portaal zijn
+    const finalUrl = page.url();
+    if (finalUrl.includes('/klant-portaal')) {
+      console.log('   ✅ Succesvol ingelogd');
+      return true;
+    } else {
+      console.log(`   ⚠️  Login mogelijk gefaald, redirect naar: ${finalUrl}`);
+      return false;
+    }
+  } catch (error) {
+    console.log(`   ❌ Login gefaald: ${error.message}`);
+    return false;
+  }
+}
+
+async function getFirstProjectId(page) {
+  try {
+    // Ga naar klant-portaal
+    await page.goto(`${BASE_URL}/klant-portaal`, { waitUntil: 'networkidle' });
+    
+    // Wacht op project cards of links
+    await page.waitForTimeout(2000);
+    
+    // Zoek naar project links - probeer verschillende selectors
+    const projectLink = await page.$('a[href*="/klant-portaal/project/"]');
+    if (projectLink) {
+      const href = await projectLink.getAttribute('href');
+      const match = href.match(/\/klant-portaal\/project\/([^\/]+)/);
+      if (match && match[1]) {
+        return match[1];
+      }
+    }
+    
+    // Alternatief: zoek in de DOM naar project IDs
+    const projectElements = await page.$$('[data-project-id], [href*="/project/"]');
+    for (const element of projectElements) {
+      const href = await element.getAttribute('href');
+      if (href) {
+        const match = href.match(/\/project\/([^\/]+)/);
+        if (match && match[1]) {
+          return match[1];
+        }
+      }
+    }
+    
+    return null;
+  } catch (error) {
+    console.log(`   ⚠️  Kon project ID niet vinden: ${error.message}`);
+    return null;
+  }
+}
+
+async function main() {
+  console.log('🚀 Screenshot script gestart');
+  console.log(`📍 Base URL: ${BASE_URL}`);
+  console.log(`📁 Output directory: ${OUTPUT_DIR}`);
+  console.log('─'.repeat(50));
+  
+  // Check of server draait
+  const serverRunning = await checkServer();
+  if (!serverRunning) {
+    console.log(`\n⚠️  Waarschuwing: Server lijkt niet te draaien op ${BASE_URL}`);
+    console.log(`   Zorg dat je development server draait: bun run dev`);
+    console.log(`   Het script zal doorgaan, maar screenshots kunnen falen.\n`);
+  } else {
+    console.log(`✓ Server is bereikbaar\n`);
+  }
+  
+  // Gebruik persistent browser context voor login state
+  // Dit onthoudt je login tussen script runs
+  const userDataDir = path.join(__dirname, '..', '.playwright-browser');
+  const storageStatePath = path.join(__dirname, '..', '.playwright-auth.json');
+  
+  // Check of we een opgeslagen login state hebben
+  let storageState = null;
+  if (fs.existsSync(storageStatePath)) {
+    try {
+      storageState = JSON.parse(fs.readFileSync(storageStatePath, 'utf8'));
+      console.log('\n✅ Opgeslagen login state gevonden!');
+    } catch (e) {
+      console.log('\n⚠️  Kon opgeslagen login state niet lezen, start met nieuwe browser');
+    }
+  }
+  
+  // Check of we in non-headless mode moeten draaien (voor eerste keer login)
+  const headlessMode = process.env.SCREENSHOT_HEADLESS !== 'false';
+  const shouldLogin = !storageState && process.env.SCREENSHOT_LOGIN === 'true';
+  
+  let browser;
+  let context;
+  
+  // Gebruik launchPersistentContext als we een persistent context willen
+  if (shouldLogin) {
+    console.log('\n🌐 Browser geopend voor eerste keer login');
+    console.log('   📋 Instructies:');
+    console.log('   1. Log in op http://localhost:3000 in de geopende browser');
+    console.log('   2. Wacht tot je op het klantportaal bent');
+    console.log('   3. Het script wacht 15 seconden en slaat dan je login op');
+    console.log('   ⏳ Wachten 15 seconden voor login...\n');
+    
+    // Gebruik launchPersistentContext voor persistent login
+    context = await chromium.launchPersistentContext(userDataDir, {
+      headless: false,
+      viewport: {
+        width: SCREENSHOT_CONFIG.width,
+        height: SCREENSHOT_CONFIG.height,
+      },
+      deviceScaleFactor: SCREENSHOT_CONFIG.deviceScaleFactor,
+      slowMo: 50,
+    });
+    
+    browser = context.browser();
+    await new Promise(resolve => setTimeout(resolve, 15000));
+  } else {
+    // Normale launch voor normale runs
+    browser = await chromium.launch({
+      headless: headlessMode,
+    });
+  }
+  
+  // Check voor browser cookies (voor Google OAuth gebruikers)
+  const sessionCookie = process.env.SCREENSHOT_SESSION_COOKIE;
+  const cookies = [];
+  
+  if (sessionCookie) {
+    // Parse cookie string (format: name=value; domain=localhost; path=/)
+    // Of alleen de waarde (dan proberen we verschillende cookie namen)
+    try {
+      let cookieName = 'better-auth.session_token';
+      let cookieValue = sessionCookie;
+      
+      // Als het een volledige cookie string is (name=value; ...)
+      if (sessionCookie.includes('=')) {
+        const [nameValue, ...parts] = sessionCookie.split(';').map(s => s.trim());
+        const parts2 = nameValue.split('=');
+        cookieName = parts2[0].trim();
+        cookieValue = parts2.slice(1).join('=').trim();
+        
+        // URL decode de waarde
+        cookieValue = decodeURIComponent(cookieValue);
+        
+        const cookieObj = {
+          name: cookieName,
+          value: cookieValue,
+          domain: 'localhost',
+          path: '/',
+          httpOnly: true,
+          secure: false,
+          sameSite: 'Lax',
+        };
+        
+        // Parse extra attributen
+        for (const part of parts) {
+          const [key, val] = part.split('=').map(s => s.trim());
+          if (key.toLowerCase() === 'domain') {
+            cookieObj.domain = val;
+          } else if (key.toLowerCase() === 'path') {
+            cookieObj.path = val;
+          }
+        }
+        
+        cookies.push(cookieObj);
+      } else {
+        // Alleen waarde gegeven - gebruik de exacte cookie naam die we weten
+        // Better-auth gebruikt exact deze naam (gezien in browser)
+        const cookieName = 'better-auth.session_token';
+        
+        // Probeer de waarde zoals die is (niet decoded) - browsers sturen URL encoded cookies
+        cookies.push({
+          name: cookieName,
+          value: sessionCookie, // Gebruik de waarde zoals gegeven (mogelijk URL encoded)
+          domain: 'localhost',
+          path: '/',
+          httpOnly: true,
+          secure: false,
+          sameSite: 'Lax',
+        });
+        
+        // Probeer ook decoded versie als het URL encoded is
+        try {
+          const decoded = decodeURIComponent(sessionCookie);
+          if (decoded !== sessionCookie) {
+            cookies.push({
+              name: cookieName,
+              value: decoded,
+              domain: 'localhost',
+              path: '/',
+              httpOnly: true,
+              secure: false,
+              sameSite: 'Lax',
+            });
+          }
+        } catch (e) {
+          // Als decode faalt, gebruik alleen de raw waarde
+        }
+        
+        console.log(`\n🍪 Session cookie gevonden (${cookieName}), probeer ${cookies.length} versie(s)...`);
+      }
+    } catch (error) {
+      console.log(`\n⚠️  Fout bij parsen van session cookie: ${error.message}`);
+    }
+  }
+  
+  // Maak context alleen als we die nog niet hebben (bij shouldLogin hebben we al een context)
+  if (!context) {
+    context = await browser.newContext({
+      viewport: {
+        width: SCREENSHOT_CONFIG.width,
+        height: SCREENSHOT_CONFIG.height,
+      },
+      deviceScaleFactor: SCREENSHOT_CONFIG.deviceScaleFactor,
+      // Gebruik opgeslagen login state als beschikbaar
+      ...(storageState ? { storageState } : {}),
+      // Voeg cookies toe als beschikbaar (voor backward compatibility)
+      ...(cookies.length > 0 && !storageState && { cookies }),
+    });
+  }
+  
+  // Gebruik bestaande page als we persistent context hebben, anders maak nieuwe
+  let page;
+  if (shouldLogin && context.pages().length > 0) {
+    page = context.pages()[0];
+    // Zorg dat viewport correct is
+    await page.setViewportSize({
+      width: SCREENSHOT_CONFIG.width,
+      height: SCREENSHOT_CONFIG.height,
+    });
+  } else {
+    page = await context.newPage();
+  }
+  
+  // Probeer in te loggen als credentials beschikbaar zijn
+  const loginEmail = process.env.SCREENSHOT_EMAIL;
+  const loginPassword = process.env.SCREENSHOT_PASSWORD;
+  
+  let isLoggedIn = false;
+  let projectId = null;
+  
+  // Check of we al ingelogd zijn via cookie
+  if (cookies.length > 0) {
+    console.log('\n🔐 Checken of session cookie werkt...');
+    console.log(`   Probeer ${cookies.length} cookie(s)...`);
+    
+    // Log welke cookies we proberen (zonder de volledige waarde)
+    for (const cookie of cookies) {
+      console.log(`   - ${cookie.name} (waarde: ${cookie.value.substring(0, 20)}...)`);
+    }
+    
+    await page.goto(`${BASE_URL}/klant-portaal`, { waitUntil: 'networkidle' });
+    const currentUrl = page.url();
+    
+    // Debug: check welke cookies er zijn
+    const pageCookies = await context.cookies();
+    if (pageCookies.length > 0) {
+      console.log(`   📋 Browser heeft ${pageCookies.length} cookie(s):`);
+      for (const cookie of pageCookies) {
+        console.log(`      - ${cookie.name}`);
+      }
+    }
+    
+    if (!currentUrl.includes('/inloggen') && !currentUrl.includes('/login')) {
+      console.log('   ✅ Session cookie werkt!');
+      isLoggedIn = true;
+    } else {
+      console.log(`   ⚠️  Session cookie werkt niet (redirect naar: ${currentUrl})`);
+      console.log('   💡 Tip: Controleer de exacte cookie naam in je browser Developer Tools');
+    }
+  }
+  
+  // Als we handmatig hebben ingelogd, sla de state op voor volgende keer
+  if (shouldLogin) {
+    console.log('\n💾 Opslaan van login state...');
+    try {
+      // Gebruik de eerste page van de persistent context
+      const pages = context.pages();
+      const loginPage = pages.length > 0 ? pages[0] : await context.newPage();
+      
+      await loginPage.goto(`${BASE_URL}/klant-portaal`, { waitUntil: 'networkidle' });
+      const currentUrl = loginPage.url();
+      
+      if (!currentUrl.includes('/inloggen') && !currentUrl.includes('/login')) {
+        // Sla de browser state op
+        const state = await context.storageState({ path: storageStatePath });
+        console.log('   ✅ Login state opgeslagen! Volgende keer wordt dit automatisch gebruikt.');
+        isLoggedIn = true;
+        
+        // Sluit de browser window niet, zodat gebruiker kan zien dat het werkt
+        console.log('   🌐 Browser blijft open zodat je kunt zien dat login werkt');
+        console.log('   💡 Sluit de browser handmatig wanneer klaar');
+      } else {
+        console.log(`   ⚠️  Nog niet ingelogd (redirect naar: ${currentUrl})`);
+        console.log('   💡 Zorg dat je ingelogd bent en probeer opnieuw met SCREENSHOT_LOGIN=true');
+      }
+    } catch (error) {
+      console.log(`   ❌ Fout bij opslaan login state: ${error.message}`);
+    }
+  }
+  
+  // Als we in non-headless mode zijn, check of er nu cookies zijn na handmatige login
+  if (!headlessMode && !isLoggedIn && !shouldLogin) {
+    console.log('\n🔍 Checken of handmatige login gelukt is...');
+    await page.goto(`${BASE_URL}/klant-portaal`, { waitUntil: 'networkidle' });
+    const currentUrl = page.url();
+    
+    // Haal alle cookies op die nu in de browser zijn
+    const allCookies = await context.cookies();
+    if (allCookies.length > 0) {
+      console.log(`   📋 Gevonden ${allCookies.length} cookie(s) na handmatige login:`);
+      for (const cookie of allCookies) {
+        console.log(`      - ${cookie.name}`);
+      }
+    }
+    
+    if (!currentUrl.includes('/inloggen') && !currentUrl.includes('/login')) {
+      console.log('   ✅ Handmatige login succesvol!');
+      isLoggedIn = true;
+    } else {
+      console.log(`   ⚠️  Nog niet ingelogd (redirect naar: ${currentUrl})`);
+    }
+  }
+  
+  if (!isLoggedIn && loginEmail && loginPassword) {
+    console.log('\n🔐 Authenticatie poging met email/password...');
+    isLoggedIn = await loginIfNeeded(page, loginEmail, loginPassword);
+  }
+  
+  if (isLoggedIn) {
+    // Probeer een project ID te vinden
+    console.log('\n🔍 Zoeken naar project...');
+    projectId = await getFirstProjectId(page);
+    if (projectId) {
+      console.log(`   ✓ Project gevonden: ${projectId}`);
+    } else {
+      console.log('   ⚠️  Geen project gevonden - screenshots van project pagina\'s kunnen falen');
+    }
+  } else if (!sessionCookie && !loginEmail && !storageState) {
+    console.log('\n💡 Tips voor authenticatie:');
+    console.log('   🎯 AANBEVOLEN: Gebruik persistent login (één keer inloggen):');
+    console.log('      SCREENSHOT_LOGIN=true SCREENSHOT_HEADLESS=false bun run screenshots');
+    console.log('   Of:');
+    console.log('   1. Email/Password: SCREENSHOT_EMAIL en SCREENSHOT_PASSWORD');
+    console.log('   2. Google OAuth: Kopieer session cookie uit browser (zie README)');
+  }
+  
+  let successCount = 0;
+  let skippedCount = 0;
+  let fallbackCount = 0;
+  
+  for (const config of PAGES) {
+    // Check voor auth requirements
+    if (config.requiresAuth && !isLoggedIn) {
+      console.log(`\n⚠️  ${config.name} vereist authenticatie`);
+      if (config.note) {
+        console.log(`   ${config.note}`);
+      }
+    }
+    
+    // Check voor project requirements
+    if (config.requiresProject && !projectId) {
+      console.log(`\n⚠️  ${config.name} vereist een project`);
+      if (config.fallbackUrl) {
+        console.log(`   Gebruik fallback: ${config.fallbackUrl}`);
+      }
+    }
+    
+    const success = await takeScreenshot(page, config, projectId);
+    
+    if (success) {
+      successCount++;
+      // Check of we een fallback hebben gebruikt
+      const currentUrl = page.url();
+      if (config.fallbackUrl && currentUrl.includes(config.fallbackUrl)) {
+        fallbackCount++;
+      }
+    } else if (config.requiresAuth) {
+      skippedCount++;
+    }
+  }
+  
+  await browser.close();
+  
+  console.log('\n' + '─'.repeat(50));
+  console.log(`✨ Klaar!`);
+  console.log(`   ✅ ${successCount} screenshots gemaakt`);
+  if (fallbackCount > 0) {
+    console.log(`   ⚠️  ${fallbackCount} screenshots gebruikten fallback URLs (authenticatie vereist)`);
+    console.log(`   💡 Tip: Gebruik SCREENSHOT_EMAIL en SCREENSHOT_PASSWORD voor echte screenshots`);
+  }
+  if (skippedCount > 0) {
+    console.log(`   ⚠️  ${skippedCount} screenshots overgeslagen`);
+  }
+  console.log(`📁 Screenshots staan in: ${OUTPUT_DIR}`);
+}
+
+main().catch(console.error);
+

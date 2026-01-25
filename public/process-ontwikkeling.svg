@@ -1,0 +1,23 @@
+<svg width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="400" rx="20" fill="url(#gradient3)"/>
+  <defs>
+    <linearGradient id="gradient3" x1="0" y1="0" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(100, 80)">
+    <rect x="0" y="0" width="200" height="120" rx="8" fill="#6366f1" opacity="0.2" stroke="#6366f1" stroke-width="2"/>
+    <text x="20" y="30" font-family="monospace" font-size="14" fill="#6366f1" opacity="0.8">{`<div>`}</text>
+    <text x="30" y="55" font-family="monospace" font-size="14" fill="#6366f1" opacity="0.6">{`<h1>Hello</h1>`}</text>
+    <text x="30" y="80" font-family="monospace" font-size="14" fill="#6366f1" opacity="0.6">{`<p>World</p>`}</text>
+    <text x="20" y="105" font-family="monospace" font-size="14" fill="#6366f1" opacity="0.8">{`</div>`}</text>
+    <circle cx="100" cy="180" r="35" fill="#6366f1" opacity="0.2"/>
+    <path d="M85 180 L115 180 M100 165 L100 195 M92 168 L108 192 M108 168 L92 192" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="20" y="240" width="160" height="80" rx="8" fill="#6366f1" opacity="0.15" stroke="#6366f1" stroke-width="2"/>
+    <rect x="40" y="260" width="120" height="15" rx="4" fill="#6366f1" opacity="0.3"/>
+    <rect x="40" y="285" width="100" height="15" rx="4" fill="#6366f1" opacity="0.3"/>
+    <rect x="40" y="310" width="80" height="15" rx="4" fill="#6366f1" opacity="0.3"/>
+  </g>
+</svg>
+

@@ -1,6 +1,6 @@
 "use client"
 
-import { overrides } from "@/components/overrides";
+import { getOverrides } from "@/components/overrides";
 import { config } from "@/lib/puck/config";
 import { Config, Data, Overrides, Puck } from "@measured/puck";
 import "@measured/puck/puck.css";
@@ -43,6 +43,7 @@ export type WebsiteDesignerProps = {
     pageSlug: string;
     initialData: Data;
     aiCredits: number;
+    isAdmin?: boolean;
 }
 
 export default function WebsiteDesigner({
@@ -52,6 +53,7 @@ export default function WebsiteDesigner({
     pageSlug,
     initialData,
     aiCredits: initialCredits,
+    isAdmin = false,
 }: WebsiteDesignerProps) {
     const [data, setData] = useState<Data>(initialData);
     const [lastSavedHash, setLastSavedHash] = useState(() => stableStringify(initialData));
@@ -165,7 +167,7 @@ export default function WebsiteDesigner({
           <Puck
             key={puckKey}
             headerTitle={pageName}
-            overrides={overrides as Partial<Overrides<Config>>}
+            overrides={getOverrides(isAdmin) as Partial<Overrides<Config>>}
             config={config}
             data={data}
             onChange={handlePuckChange}

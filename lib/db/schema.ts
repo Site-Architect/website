@@ -254,11 +254,47 @@ export const submissionLogs = sqliteTable(
   ],
 );
 
-export const userRelations = relations(user, ({ many }) => ({
+export const userSettings = sqliteTable(
+  "user_settings",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" })
+      .unique(),
+    language: text("language").default("nl").notNull(),
+    emailNotifications: integer("email_notifications", { mode: "boolean" })
+      .default(true)
+      .notNull(),
+    projectUpdates: integer("project_updates", { mode: "boolean" })
+      .default(true)
+      .notNull(),
+    marketingEmails: integer("marketing_emails", { mode: "boolean" })
+      .default(false)
+      .notNull(),
+    twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
+      .default(false)
+      .notNull(),
+    sessionTimeout: integer("session_timeout").default(30).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("user_settings_userId_idx").on(table.userId),
+  ],
+);
+
+export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),
   promptLogs: many(promptLogs),
   submissionLogs: many(submissionLogs),
+  settings: one(userSettings),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -319,3 +355,32 @@ export const accountRelations = relations(account, ({ one }) => ({
     references: [user.id],
   }),
 }));
+
+export const userSettingsRelations = relations(userSettings, ({ one }) => ({
+  user: one(user, {
+    fields: [userSettings.userId],
+    references: [user.id],
+  }),
+}));
+
+export const newsletterSubscribers = sqliteTable("newsletter_subscribers", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  subscribed: integer("subscribed", { mode: "boolean" }).default(true).notNull(),
+  subscribedAt: integer("subscribed_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .notNull(),
+  lastEmailSent: integer("last_email_sent", { mode: "timestamp_ms" }),
+  unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .$onUpdate(() => new Date())
+    .notNull(),
+}, (table) => [
+  index("newsletter_email_idx").on(table.email),
+  index("newsletter_subscribed_idx").on(table.subscribed),
+]);

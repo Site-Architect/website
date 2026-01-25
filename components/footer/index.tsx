@@ -29,10 +29,45 @@ const legal = [
 
 export default function Footer() {
     const [email, setEmail] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+    const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setEmail("");
+        
+        if (!email || !email.includes("@")) {
+            setMessage({ type: "error", text: "Voer een geldig e-mailadres in" });
+            return;
+        }
+
+        setIsLoading(true);
+        setMessage(null);
+
+        try {
+            const response = await fetch("/api/newsletter/subscribe", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ email }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                setMessage({ type: "success", text: data.message || "Je bent succesvol ingeschreven!" });
+                setEmail("");
+                
+                // Clear message after 5 seconds
+                setTimeout(() => setMessage(null), 5000);
+            } else {
+                setMessage({ type: "error", text: data.error || "Er is een fout opgetreden" });
+            }
+        } catch (error) {
+            setMessage({ type: "error", text: "Er is een fout opgetreden bij het inschrijven" });
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -76,22 +111,44 @@ export default function Footer() {
                         
                         <div className="space-y-3">
                             <p className="text-sm font-medium">Schrijf in voor onze nieuwsbrief</p>
-                            <form onSubmit={handleSubmit} className="flex">
-                                <input
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="Uw e-mail"
-                                    className="flex-1 px-4 py-3 bg-white/10 border border-white/20 rounded-l-lg text-white placeholder:text-white/50 focus:outline-none focus:border-white/40 text-sm"
-                                />
-                                <motion.button
-                                    whileHover={{ scale: 1.05 }}
-                                    whileTap={{ scale: 0.95 }}
-                                    type="submit"
-                                    className="px-4 py-3 bg-white cursor-pointer text-primary rounded-r-lg hover:bg-white/90 transition-colors"
-                                >
-                                    <Send className="size-4" />
-                                </motion.button>
+                            <form onSubmit={handleSubmit} className="space-y-2">
+                                <div className="flex">
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => {
+                                            setEmail(e.target.value);
+                                            setMessage(null);
+                                        }}
+                                        placeholder="Uw e-mail"
+                                        disabled={isLoading}
+                                        className="flex-1 px-4 py-3 bg-white/10 border border-white/20 rounded-l-lg text-white placeholder:text-white/50 focus:outline-none focus:border-white/40 text-sm disabled:opacity-50"
+                                    />
+                                    <motion.button
+                                        whileHover={!isLoading ? { scale: 1.05 } : {}}
+                                        whileTap={!isLoading ? { scale: 0.95 } : {}}
+                                        type="submit"
+                                        disabled={isLoading}
+                                        className="px-4 py-3 bg-white cursor-pointer text-primary rounded-r-lg hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {isLoading ? (
+                                            <div className="size-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                        ) : (
+                                            <Send className="size-4" />
+                                        )}
+                                    </motion.button>
+                                </div>
+                                {message && (
+                                    <p
+                                        className={`text-xs ${
+                                            message.type === "success"
+                                                ? "text-green-300"
+                                                : "text-red-300"
+                                        }`}
+                                    >
+                                        {message.text}
+                                    </p>
+                                )}
                             </form>
                         </div>
                     </div>

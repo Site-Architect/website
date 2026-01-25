@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 
 export default function ProfileCard() {
 
@@ -36,12 +37,40 @@ export default function ProfileCard() {
             return;
         }
 
-        const { data, error } = await authClient.requestPasswordReset({
-            email: user?.email || "",
-            redirectTo: `http://localhost:3000/reset-password`,
-        });
+        try {
+            const result = await authClient.requestPasswordReset({
+                email: user?.email || "",
+                redirectTo: `${window.location.origin}/reset-password`,
+            });
 
-        console.log(data, error);
+            console.log("Password reset response", result);
+
+            // Check for error
+            const hasError = result && typeof result === 'object' && 'error' in result && result.error;
+            
+            if (hasError) {
+                const errorMessage = result.error && typeof result.error === 'object' && 'message' in result.error
+                    ? (result.error as { message: string }).message
+                    : "Er is een fout opgetreden. Probeer het later opnieuw.";
+                
+                toast.error("Fout bij verzenden e-mail", {
+                    description: errorMessage,
+                    duration: 4000,
+                });
+            } else {
+                // Altijd success tonen (security best practice - niet verklappen of email bestaat)
+                toast.success("E-mail verzonden", {
+                    description: "Als dit e-mailadres bij ons bekend is, ontvangt u een link om uw wachtwoord te resetten.",
+                    duration: 5000,
+                });
+            }
+        } catch (error) {
+            console.error("Exception occurred", error);
+            toast.error("Fout bij verzenden e-mail", {
+                description: error instanceof Error ? error.message : "Er is een fout opgetreden. Probeer het later opnieuw.",
+                duration: 4000,
+            });
+        }
     }
 
     const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {

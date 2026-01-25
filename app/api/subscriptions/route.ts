@@ -131,21 +131,21 @@ export async function GET(request: NextRequest) {
         const itemsWithProducts = await Promise.all(
           sub.items.data.map(async (item) => {
             let productName = 'Unknown';
-            let description = item.description || 'Unknown';
+            let description = 'Unknown';
             
             // If price.product is a string (ID), fetch it
             if (typeof item.price.product === 'string') {
               try {
                 const product = await stripe.products.retrieve(item.price.product);
                 productName = product.name || 'Unknown';
-                description = item.description || product.name || 'Unknown';
+                description = product.description || product.name || 'Unknown';
               } catch (error) {
                 console.warn(`Failed to retrieve product ${item.price.product}:`, error);
               }
-            } else if (item.price.product) {
+            } else if (item.price.product && 'name' in item.price.product) {
               // If it's already expanded
               productName = item.price.product.name || 'Unknown';
-              description = item.description || item.price.product.name || 'Unknown';
+              description = (item.price.product as any).description || item.price.product.name || 'Unknown';
             }
 
             return {
@@ -176,10 +176,10 @@ export async function GET(request: NextRequest) {
         return {
           id: sub.id,
           status: sub.status,
-          currentPeriodStart: sub.current_period_start,
-          currentPeriodEnd: sub.current_period_end,
-          cancelAtPeriodEnd: sub.cancel_at_period_end,
-          canceledAt: sub.canceled_at,
+          currentPeriodStart: (sub as any).current_period_start || 0,
+          currentPeriodEnd: (sub as any).current_period_end || 0,
+          cancelAtPeriodEnd: (sub as any).cancel_at_period_end || false,
+          canceledAt: (sub as any).canceled_at || null,
           created: sub.created,
           currency: sub.currency,
           items: itemsWithProducts,

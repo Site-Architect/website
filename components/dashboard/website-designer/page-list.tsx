@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import PageCard from "./page-card";
 import AddPageCard from "./add-page-card";
 import CreatePageDialog from "./create-page-dialog";
@@ -21,8 +22,9 @@ export default function PageList({ initialPages, projectId }: PageListProps) {
   const handleCreatePage = async (data: CreatePageData) => {
     const res = await createProjectPage(projectId, data.name, data.slug);
     if (!res.success || !res.page) {
-      // TODO: toast
-      console.error(res.error ?? "Failed to create page");
+      toast.error("Fout bij aanmaken pagina", {
+        description: res.error ?? "Kon pagina niet aanmaken",
+      });
       return;
     }
 
@@ -36,16 +38,24 @@ export default function PageList({ initialPages, projectId }: PageListProps) {
     };
 
     setPages((prev) => [created, ...prev]);
+    toast.success("Pagina aangemaakt", {
+      description: `${data.name} is succesvol aangemaakt`,
+    });
   };
 
   const handleDeletePage = (pageId: string) => {
     startTransition(async () => {
       const res = await deleteProjectPage(projectId, pageId);
       if (!res.success) {
-        console.error(res.error ?? "Failed to delete page");
+        toast.error("Fout bij verwijderen pagina", {
+          description: res.error ?? "Kon pagina niet verwijderen",
+        });
         return;
       }
       setPages((prev) => prev.filter((p) => p.id !== pageId));
+      toast.success("Pagina verwijderd", {
+        description: "De pagina is succesvol verwijderd",
+      });
     });
   };
 
