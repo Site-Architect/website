@@ -2,7 +2,7 @@
  * Script om screenshots te maken van de website voor de Process sectie.
  * Gebruikt Playwright om de website te openen en screenshots te maken.
  */
-
+console.log('Starting screenshot script');
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
