@@ -19,7 +19,8 @@ import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { authClient } from "@/lib/auth-client";
 import { useState } from "react";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export function SignupForm({
   className,
@@ -27,40 +28,64 @@ export function SignupForm({
   ...props
 }: React.ComponentProps<"div"> & { redirect?: string }) {
 
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const signUp = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     
     if (!name || !email || !password || !confirmPassword) {
-      alert("Vul alle velden in");
+      toast.error("Vul alle velden in");
       return;
     }
 
     if (password !== confirmPassword) {
-      alert("Wachtwoorden komen niet overeen");
+      toast.error("Wachtwoorden komen niet overeen");
       return;
     }
 
     if (password.length < 8) {
-      alert("Wachtwoord moet minimaal 8 tekens lang zijn");
+      toast.error("Wachtwoord moet minimaal 8 tekens lang zijn");
       return;
     }
 
-    const { data, error } = await authClient.signUp.email({
-      name: name,
-      email: email,
-      password: password
-    })
+    setIsLoading(true);
 
-    if (!error) {
+    try {
+      const { data, error } = await authClient.signUp.email({
+        name: name,
+        email: email,
+        password: password
+      });
+
+      if (error) {
+        toast.error("Account aanmaken mislukt", {
+          description: error.message || "Er is een fout opgetreden. Probeer het later opnieuw.",
+        });
+        return;
+      }
+
+      toast.success("Account aangemaakt!", {
+        description: "U wordt doorgestuurd naar de inlogpagina...",
+      });
+
+      // Redirect naar login pagina
       const loginRedirect = redirectUrl 
-        ? `/inloggen?email=${email}&redirect=${encodeURIComponent(redirectUrl)}`
-        : `/inloggen?email=${email}`;
-      redirect(loginRedirect);
+        ? `/inloggen?email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirectUrl)}`
+        : `/inloggen?email=${encodeURIComponent(email)}`;
+      
+      router.push(loginRedirect);
+    } catch (error) {
+      console.error("Signup error:", error);
+      toast.error("Account aanmaken mislukt", {
+        description: error instanceof Error ? error.message : "Er is een fout opgetreden. Probeer het later opnieuw.",
+      });
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -109,7 +134,14 @@ export function SignupForm({
                 </FieldDescription>
               </Field>
               <Field>
-                <Button onClick={signUp} className="cursor-pointer" type="submit">Account aanmaken</Button>
+                <Button 
+                  onClick={signUp} 
+                  className="cursor-pointer" 
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Account aanmaken..." : "Account aanmaken"}
+                </Button>
                 <FieldDescription className="text-center">
                   Heeft u al een account? <Link href="/inloggen">Inloggen</Link>
                 </FieldDescription>

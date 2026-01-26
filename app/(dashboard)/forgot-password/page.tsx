@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { IconLoader2, IconCircleCheck, IconMail } from "@tabler/icons-react";
 import Link from "next/link";
@@ -13,60 +13,8 @@ export default function ForgotPasswordPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [emailSent, setEmailSent] = useState(false);
 
-    // Test toast on mount to verify Toaster is working
-    useEffect(() => {
-        console.log("=== FORGOT PASSWORD PAGE MOUNTED ===");
-        console.log("Component mounted, testing toast...");
-        
-        // Check if toast function exists
-        console.log("toast function exists:", typeof toast === 'function');
-        console.log("toast object:", toast);
-        
-        // Try multiple times with different delays
-        const timers = [
-            setTimeout(() => {
-                console.log("=== CALLING TOAST.INFO (IMMEDIATE) ===");
-                try {
-                    toast.info("Test 1 - Direct", {
-                        description: "Directe test toast",
-                        duration: 5000,
-                    });
-                    console.log("toast.info called successfully");
-                } catch (error) {
-                    console.error("Error calling toast.info:", error);
-                }
-            }, 100),
-            setTimeout(() => {
-                console.log("=== CALLING TOAST.INFO (DELAYED) ===");
-                try {
-                    toast.info("Test 2 - Delayed", {
-                        description: "Delayed test toast",
-                        duration: 5000,
-                    });
-                    console.log("toast.info (delayed) called successfully");
-                } catch (error) {
-                    console.error("Error calling toast.info (delayed):", error);
-                }
-            }, 500),
-            setTimeout(() => {
-                console.log("=== CALLING TOAST.SUCCESS (TEST) ===");
-                try {
-                    toast.success("Test 3 - Success", {
-                        description: "Success test toast",
-                        duration: 5000,
-                    });
-                    console.log("toast.success (test) called successfully");
-                } catch (error) {
-                    console.error("Error calling toast.success (test):", error);
-                }
-            }, 1000),
-        ];
-        return () => timers.forEach(timer => clearTimeout(timer));
-    }, []);
-
     const sendForgotPasswordEmail = async () => {
         if (!email || !email.includes("@")) {
-            console.log("Invalid email, showing error toast");
             toast.error("Ongeldig e-mailadres", {
                 description: "Voer een geldig e-mailadres in",
                 duration: 3000,
@@ -81,8 +29,6 @@ export default function ForgotPasswordPage() {
                 email: email,
                 redirectTo: `${window.location.origin}/reset-password`,
             });
-
-            console.log("Password reset response", result);
 
             // Better Auth kan verschillende response structuren hebben
             // Soms: { data, error }
@@ -110,47 +56,23 @@ export default function ForgotPasswordPage() {
             }
             
             if (hasError) {
-                console.log("Has error, showing error toast");
                 toast.error("Fout bij verzenden e-mail", {
                     description: errorMessage,
                     duration: 4000,
                 });
             } else {
                 // Altijd success tonen (security best practice - niet verklappen of email bestaat)
-                // Toon toast DIRECT - ongeacht response structuur
-                console.log("=== ABOUT TO CALL TOAST.SUCCESS ===");
-                console.log("Response was successful, showing toast...");
-                
-                // Force toast to show - try multiple times if needed
-                const showToast = () => {
-                    console.log("=== CALLING TOAST.SUCCESS NOW ===");
-                    try {
-                        toast.success("E-mail verzonden", {
-                            description: "Als dit e-mailadres bij ons bekend is, ontvangt u een link om uw wachtwoord te resetten.",
-                            duration: 5000,
-                        });
-                        console.log("=== TOAST.SUCCESS CALLED SUCCESSFULLY ===");
-                    } catch (error) {
-                        console.error("=== ERROR CALLING TOAST.SUCCESS ===", error);
-                    }
-                };
-                
-                // Show immediately
-                showToast();
-                
-                // Also try after a small delay to ensure Toaster is ready
-                setTimeout(showToast, 50);
-                setTimeout(showToast, 100);
-                setTimeout(showToast, 200);
+                toast.success("E-mail verzonden", {
+                    description: "Als dit e-mailadres bij ons bekend is, ontvangt u een link om uw wachtwoord te resetten.",
+                    duration: 5000,
+                });
                 
                 // Wacht even zodat de toast zichtbaar is voordat we naar success scherm gaan
                 setTimeout(() => {
-                    console.log("=== SETTING EMAILSENT TO TRUE ===");
                     setEmailSent(true);
-                }, 1000); // Increased delay to give toast time to appear
+                }, 1000);
             }
         } catch (error) {
-            console.error("Exception occurred", error);
             toast.error("Fout bij verzenden e-mail", {
                 description: error instanceof Error ? error.message : "Er is een fout opgetreden. Probeer het later opnieuw.",
                 duration: 4000,
@@ -232,7 +154,6 @@ export default function ForgotPasswordPage() {
                         onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            console.log("Button clicked, calling sendForgotPasswordEmail");
                             sendForgotPasswordEmail();
                         }}
                         className="w-full cursor-pointer bg-primary text-primary-foreground h-10 rounded-md font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"

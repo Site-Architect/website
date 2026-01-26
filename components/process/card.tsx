@@ -31,7 +31,9 @@ export default function ProcessCard({
     const [isMobile, setIsMobile] = useState(false);
     
     const isLastCard = index === totalCards - 1;
-    const zIndex = index + 1;
+    // Omgekeerde z-index: eerste card heeft hoogste z-index zodat deze bovenop blijft
+    // Dit voorkomt dat nummers omgekeerd lijken op mobiel
+    const zIndex = totalCards - index;
 
     // Default motion value for SSR
     const defaultProgress = useMotionValue(0);
