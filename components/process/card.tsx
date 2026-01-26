@@ -50,8 +50,6 @@ export default function ProcessCard({
     const y = useTransform(progress, [0, 1], [0, 500]);
     const opacity = useTransform(progress, [0, 0.5, 1], [1, 0.5, 0]);
     const scale = useTransform(progress, [0, 1], [1, 0.4]);
-    const badgeScale = useTransform(progress, [0, 0.1, 1], [1, 1, 0.8]);
-    const badgeOpacity = useTransform(progress, [0, 0.1, 1], [1, 1, 0.5]);
 
     useEffect(() => {
         setIsMounted(true);
@@ -115,23 +113,23 @@ export default function ProcessCard({
                             ))}
                         </div>
                     </div>
-                    <motion.div
-                        initial={{ scale: 0, rotate: -180 }}
-                        whileInView={{ scale: 1, rotate: 0 }}
-                        viewport={{ once: true, margin: "-100px" }}
-                        transition={{ type: "spring", stiffness: 200, damping: 20, mass: 0.8 }}
-                        className="absolute -top-5 -left-5 w-12 h-12 rounded-full bg-primary shadow-lg flex items-center justify-center"
-                    >
+                    <div className="absolute -top-5 -left-5 w-12 h-12 rounded-full bg-primary shadow-lg flex items-center justify-center z-50">
                         <motion.span 
-                            initial={{ opacity: 0 }}
-                            whileInView={{ opacity: 1 }}
+                            initial={{ opacity: 0, scale: 0 }}
+                            whileInView={{ opacity: 1, scale: 1 }}
                             viewport={{ once: true }}
-                            transition={{ delay: 0.2 }}
+                            transition={{ 
+                                type: "spring",
+                                stiffness: 200,
+                                damping: 20,
+                                delay: 0.2
+                            }}
                             className="text-white font-bold text-lg"
+                            style={{ transform: 'none' }}
                         >
                             {index + 1}
                         </motion.span>
-                    </motion.div>
+                    </div>
                 </motion.div>
             </div>
         );
@@ -197,35 +195,23 @@ export default function ProcessCard({
                         ))}
                     </div>
                 </div>
-                <motion.div
-                    style={{
-                        scale: badgeScale,
-                        opacity: badgeOpacity,
-                    }}
-                    initial={{ scale: 0, rotate: -180 }}
-                    whileInView={{ 
-                        scale: 1, 
-                        rotate: 0,
-                    }}
-                    viewport={{ once: true, margin: "-100px" }}
-                    transition={{ 
-                        type: "spring",
-                        stiffness: 200,
-                        damping: 20,
-                        mass: 0.8
-                    }}
-                    className="absolute -top-5 -left-5 w-12 h-12 rounded-full bg-primary shadow-lg flex items-center justify-center"
-                >
+                <div className="absolute -top-5 -left-5 w-12 h-12 rounded-full bg-primary shadow-lg flex items-center justify-center z-50">
                     <motion.span 
-                        initial={{ opacity: 0 }}
-                        whileInView={{ opacity: 1 }}
+                        initial={{ opacity: 0, scale: 0 }}
+                        whileInView={{ opacity: 1, scale: 1 }}
                         viewport={{ once: true }}
-                        transition={{ delay: 0.2 }}
+                        transition={{ 
+                            type: "spring",
+                            stiffness: 200,
+                            damping: 20,
+                            delay: 0.2
+                        }}
                         className="text-white font-bold text-lg"
+                        style={{ transform: 'none' }}
                     >
                         {index + 1}
                     </motion.span>
-                </motion.div>
+                </div>
             </motion.div>
         </div>
     );

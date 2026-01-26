@@ -24,12 +24,7 @@ export default function ContactPage() {
             <div className="flex flex-col items-center text-center space-y-4 p-6 rounded-lg border">
               <Phone className="size-8 text-primary" />
               <h3 className="text-xl font-semibold">Telefoon</h3>
-              <p className="text-muted-foreground">+32 XXX XX XX XX</p>
-            </div>
-            <div className="flex flex-col items-center text-center space-y-4 p-6 rounded-lg border">
-              <MapPin className="size-8 text-primary" />
-              <h3 className="text-xl font-semibold">Adres</h3>
-              <p className="text-muted-foreground">België</p>
+              <p className="text-muted-foreground">+32 495 94 48 84</p>
             </div>
           </div>
 
