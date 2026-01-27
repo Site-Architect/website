@@ -28,7 +28,9 @@ export default function NavigationBar() {
                 <div className="flex justify-between items-center">
                     <Logo isMobileNavigationOpen={isMobileNavigationOpen} />
                     <Navigation />
-                    <CustomerPortal />
+                    <div className="flex items-center gap-4">
+                        <CustomerPortal />
+                    </div>
                     <MobileNavigation isMobileNavigationOpen={isMobileNavigationOpen} setIsMobileNavigationOpen={setIsMobileNavigationOpen} />
                 </div>
                 {isMobileNavigationOpen && <MobileNavigationList />}

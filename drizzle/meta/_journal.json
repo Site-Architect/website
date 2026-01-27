@@ -64,6 +64,13 @@
       "when": 1769372576259,
       "tag": "0008_complete_nighthawk",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1769525299081,
+      "tag": "0009_nice_richard_fisk",
+      "breakpoints": true
     }
   ]
 }

@@ -10,13 +10,13 @@ import { Switch } from "@/components/ui/switch";
 import { Bell, Shield, Globe, Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getUserSettings, saveUserSettings } from "@/app/actions/settings";
+import TwoFactorSetup from "./two-factor-setup";
 
 export default function Settings() {
     const [emailNotifications, setEmailNotifications] = useState(true);
     const [projectUpdates, setProjectUpdates] = useState(true);
     const [marketingEmails, setMarketingEmails] = useState(false);
     const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-    const [language, setLanguage] = useState("nl");
     const [sessionTimeout, setSessionTimeout] = useState(30);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -27,7 +27,6 @@ export default function Settings() {
         projectUpdates: boolean;
         marketingEmails: boolean;
         twoFactorEnabled: boolean;
-        language: string;
         sessionTimeout: number;
     } | null>(null);
 
@@ -45,14 +44,12 @@ export default function Settings() {
                 setProjectUpdates(settings.projectUpdates);
                 setMarketingEmails(settings.marketingEmails);
                 setTwoFactorEnabled(settings.twoFactorEnabled);
-                setLanguage(settings.language);
                 setSessionTimeout(settings.sessionTimeout);
                 setOriginalSettings({
                     emailNotifications: settings.emailNotifications,
                     projectUpdates: settings.projectUpdates,
                     marketingEmails: settings.marketingEmails,
                     twoFactorEnabled: settings.twoFactorEnabled,
-                    language: settings.language,
                     sessionTimeout: settings.sessionTimeout,
                 });
                 setHasUnsavedChanges(false);
@@ -74,7 +71,6 @@ export default function Settings() {
             projectUpdates !== originalSettings.projectUpdates ||
             marketingEmails !== originalSettings.marketingEmails ||
             twoFactorEnabled !== originalSettings.twoFactorEnabled ||
-            language !== originalSettings.language ||
             sessionTimeout !== originalSettings.sessionTimeout;
         setHasUnsavedChanges(hasChanges);
     };
@@ -97,7 +93,6 @@ export default function Settings() {
         setIsSaving(true);
         try {
             const result = await saveUserSettings({
-                language,
                 emailNotifications,
                 projectUpdates,
                 marketingEmails,
@@ -114,7 +109,6 @@ export default function Settings() {
                     projectUpdates,
                     marketingEmails,
                     twoFactorEnabled,
-                    language,
                     sessionTimeout,
                 });
                 setHasUnsavedChanges(false);
@@ -149,26 +143,13 @@ export default function Settings() {
                         <CardTitle>Algemene Instellingen</CardTitle>
                     </div>
                     <CardDescription>
-                        Beheer uw algemene voorkeuren en taalinstellingen
+                        Beheer uw algemene voorkeuren
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="language">Taal</Label>
-                        <select
-                            id="language"
-                            value={language}
-                            onChange={(e) => {
-                                setLanguage(e.target.value);
-                                checkForChanges();
-                            }}
-                            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <option value="nl">Nederlands</option>
-                            <option value="en">English</option>
-                            <option value="fr">Français</option>
-                        </select>
-                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        De applicatie is ingesteld op Nederlands.
+                    </p>
                 </CardContent>
             </Card>
 
@@ -256,11 +237,10 @@ export default function Settings() {
                                 Voeg een extra beveiligingslaag toe aan uw account
                             </p>
                         </div>
-                        <Switch
-                            id="two-factor"
-                            checked={twoFactorEnabled}
-                            onCheckedChange={(checked) => {
-                                setTwoFactorEnabled(checked);
+                        <TwoFactorSetup
+                            enabled={twoFactorEnabled}
+                            onToggle={(enabled) => {
+                                setTwoFactorEnabled(enabled);
                                 checkForChanges();
                             }}
                         />

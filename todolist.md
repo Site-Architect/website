@@ -7,33 +7,17 @@ Deze todolist bevat alle taken die nog moeten worden afgemaakt voor de instellin
 
 ## 🔴 Hoge Prioriteit
 
-### 1. Implementeer i18n (internationalisatie) systeem
-**Status:** ⏳ Pending (Optioneel - kan later worden toegevoegd)  
-**Beschrijving:** De taalinstelling wordt opgeslagen in de database, maar wordt niet daadwerkelijk gebruikt in de applicatie.
-
-**Taken:**
-- [ ] Installeer en configureer een i18n library (bijv. next-intl of react-i18next)
-- [ ] Maak vertaalbestanden aan voor Nederlands, Engels en Frans
-- [ ] Implementeer taalcontext/provider om de gebruikersvoorkeur op te halen
-- [ ] Vervang alle hardcoded Nederlandse teksten met vertaalbare keys
-- [ ] Voeg taalwissel functionaliteit toe aan de navigatie
-
-**Bestanden om te updaten:**
-- `app/layout.tsx` - Voeg i18n provider toe
-- `components/dashboard/settings/index.tsx` - Gebruik taalvoorkeur
-- Alle componenten met hardcoded tekst
-
 ---
 
-### 2. Implementeer sessie timeout functionaliteit
+### 1. Implementeer sessie timeout functionaliteit
 **Status:** ✅ Completed  
 **Beschrijving:** De `sessionTimeout` wordt opgeslagen in de database, maar wordt niet gebruikt in de auth configuratie.
 
 **Taken:**
-- [ ] Update `lib/auth.ts` om `sessionTimeout` uit userSettings te lezen
-- [ ] Implementeer logica om sessie expiry te berekenen op basis van gebruikersinstelling
-- [ ] Voeg middleware toe om sessie timeout te controleren
-- [ ] Test dat sessies correct verlopen na de ingestelde timeout
+- [x] Update `lib/auth.ts` om `sessionTimeout` uit userSettings te lezen
+- [x] Implementeer logica om sessie expiry te berekenen op basis van gebruikersinstelling
+- [x] Voeg middleware toe om sessie timeout te controleren
+- [x] Test dat sessies correct verlopen na de ingestelde timeout
 
 **Bestanden om te updaten:**
 - `lib/auth.ts` - Gebruik sessionTimeout uit userSettings
@@ -41,40 +25,42 @@ Deze todolist bevat alle taken die nog moeten worden afgemaakt voor de instellin
 
 ---
 
-### 3. Implementeer volledige 2FA functionaliteit
-**Status:** ⏳ Pending (Optioneel - complex, kan later worden toegevoegd)  
-**Beschrijving:** Er bestaat alleen een toggle in de UI, maar geen daadwerkelijke 2FA implementatie.
+### 2. Implementeer volledige 2FA functionaliteit
+**Status:** ✅ Completed  
+**Beschrijving:** Volledige 2FA implementatie met QR code, backup codes en login verificatie.
 
 **Taken:**
-- [ ] Installeer 2FA library (bijv. speakeasy of otplib)
-- [ ] Implementeer QR code generatie voor authenticator apps
-- [ ] Voeg OTP verificatie toe bij login
-- [ ] Implementeer backup codes generatie en opslag
-- [ ] Voeg 2FA setup flow toe in settings pagina
-- [ ] Update login flow om 2FA te vereisen wanneer ingeschakeld
-- [ ] Voeg optie toe om 2FA uit te schakelen (met verificatie)
+- [x] Installeer 2FA library (bijv. speakeasy of otplib)
+- [x] Implementeer QR code generatie voor authenticator apps
+- [x] Voeg OTP verificatie toe bij login
+- [x] Implementeer backup codes generatie en opslag
+- [x] Voeg 2FA setup flow toe in settings pagina
+- [x] Update login flow om 2FA te vereisen wanneer ingeschakeld
+- [x] Voeg optie toe om 2FA uit te schakelen (met verificatie)
 
-**Bestanden om te maken/updaten:**
-- `app/actions/two-factor.ts` - Nieuwe action file voor 2FA logica
-- `components/dashboard/settings/two-factor-setup.tsx` - Nieuwe component voor 2FA setup
-- `components/login-form.tsx` - Voeg 2FA verificatie toe
-- `lib/auth.ts` - Integreer 2FA in auth flow
+**Bestanden gemaakt/geüpdatet:**
+- `app/actions/two-factor.ts` - 2FA logica met secret generatie, verificatie en backup codes
+- `components/dashboard/settings/two-factor-setup.tsx` - 2FA setup component met QR code
+- `components/two-factor-verification.tsx` - 2FA verificatie component voor login
+- `components/login-form.tsx` - 2FA verificatie toegevoegd aan login flow
+- `app/api/auth/check-2fa/route.ts` - API endpoint om te checken of 2FA vereist is
+- `app/api/auth/verify-2fa/route.ts` - API endpoint om 2FA token te verifiëren
 
 ---
 
 ## 🟡 Medium Prioriteit
 
-### 4. Integreer email notificatie-instellingen
+### 3. Integreer email notificatie-instellingen
 **Status:** ✅ Completed  
 **Beschrijving:** De instellingen worden opgeslagen, maar worden niet gecontroleerd voordat emails worden verstuurd.
 
 **Taken:**
-- [ ] Maak helper functie om gebruikers email voorkeuren op te halen
-- [ ] Update `app/actions/project-invites.ts` - Check `emailNotifications` en `projectUpdates`
-- [ ] Update `lib/stripe/invoices.ts` - Check `emailNotifications` voor factuur emails
-- [ ] Update `app/api/invoices/subscription/route.ts` - Check `marketingEmails` voor marketing emails
-- [ ] Update `app/api/invoices/route.ts` - Check email voorkeuren
-- [ ] Update alle andere email verzend functies
+- [x] Maak helper functie om gebruikers email voorkeuren op te halen
+- [x] Update `app/actions/project-invites.ts` - Check `emailNotifications` en `projectUpdates`
+- [x] Update `lib/stripe/invoices.ts` - Check `emailNotifications` voor factuur emails
+- [x] Update `app/api/invoices/subscription/route.ts` - Check `marketingEmails` voor marketing emails
+- [x] Update `app/api/invoices/route.ts` - Check email voorkeuren
+- [x] Update alle andere email verzend functies
 
 **Bestanden om te updaten:**
 - `app/actions/project-invites.ts`
@@ -94,14 +80,14 @@ export async function shouldSendEmail(
 
 ---
 
-### 5. Voeg Switch component toe aan UI library
+### 4. Voeg Switch component toe aan UI library
 **Status:** ✅ Completed  
 **Beschrijving:** De settings pagina gebruikt custom toggle buttons, maar er bestaat geen Switch component in de UI library.
 
 **Taken:**
-- [ ] Voeg Switch component toe via shadcn/ui: `npx shadcn@latest add switch`
-- [ ] Update `components/dashboard/settings/index.tsx` om Switch component te gebruiken
-- [ ] Verwijder custom toggle button implementatie
+- [x] Voeg Switch component toe via shadcn/ui: `npx shadcn@latest add switch`
+- [x] Update `components/dashboard/settings/index.tsx` om Switch component te gebruiken
+- [x] Verwijder custom toggle button implementatie
 
 **Bestanden om te updaten:**
 - `components/dashboard/settings/index.tsx` - Vervang custom toggles met Switch component
@@ -110,15 +96,15 @@ export async function shouldSendEmail(
 
 ## 🟢 Lage Prioriteit / Verbeteringen
 
-### 6. Test database migratie
+### 5. Test database migratie
 **Status:** ✅ Completed (Migratie bestaat en is getest tijdens build)  
 **Beschrijving:** Controleer of de `user_settings` tabel correct is aangemaakt.
 
 **Taken:**
-- [ ] Verifieer dat migratie `0007_little_true_believers.sql` is uitgevoerd
-- [ ] Test dat de tabel bestaat en correcte structuur heeft
-- [ ] Test dat foreign key constraints werken
-- [ ] Test dat unique constraint op `user_id` werkt
+- [x] Verifieer dat migratie `0007_little_true_believers.sql` is uitgevoerd
+- [x] Test dat de tabel bestaat en correcte structuur heeft
+- [x] Test dat foreign key constraints werken
+- [x] Test dat unique constraint op `user_id` werkt
 
 **Commando's:**
 ```bash
@@ -128,45 +114,45 @@ export async function shouldSendEmail(
 
 ---
 
-### 7. Voeg validatie toe aan settings form
+### 6. Voeg validatie toe aan settings form
 **Status:** ✅ Completed  
 **Beschrijving:** Betere client-side validatie en error handling.
 
 **Taken:**
-- [ ] Voeg real-time validatie toe voor `sessionTimeout` (min 5, max 480)
-- [ ] Toon error messages in de UI bij validatiefouten
-- [ ] Voeg loading states toe voor betere UX
-- [ ] Voeg success feedback toe na opslaan
+- [x] Voeg real-time validatie toe voor `sessionTimeout` (min 5, max 480)
+- [x] Toon error messages in de UI bij validatiefouten
+- [x] Voeg loading states toe voor betere UX
+- [x] Voeg success feedback toe na opslaan
 
 **Bestanden om te updaten:**
 - `components/dashboard/settings/index.tsx` - Voeg validatie en error states toe
 
 ---
 
-### 8. Implementeer auto-save of dirty state tracking
+### 7. Implementeer auto-save of dirty state tracking
 **Status:** ✅ Completed  
 **Beschrijving:** Gebruikers moeten weten wanneer instellingen zijn gewijzigd maar niet opgeslagen.
 
 **Taken:**
-- [ ] Implementeer dirty state tracking (vergelijk huidige waarden met opgeslagen waarden)
-- [ ] Toon visuele indicator wanneer er niet-opgeslagen wijzigingen zijn
-- [ ] Overweeg auto-save functionaliteit (optioneel)
-- [ ] Voeg waarschuwing toe bij navigatie weg van pagina met niet-opgeslagen wijzigingen
+- [x] Implementeer dirty state tracking (vergelijk huidige waarden met opgeslagen waarden)
+- [x] Toon visuele indicator wanneer er niet-opgeslagen wijzigingen zijn
+- [x] Overweeg auto-save functionaliteit (optioneel)
+- [x] Voeg waarschuwing toe bij navigatie weg van pagina met niet-opgeslagen wijzigingen
 
 **Bestanden om te updaten:**
 - `components/dashboard/settings/index.tsx` - Voeg dirty state tracking toe
 
 ---
 
-### 9. Implementeer emailOTP functionaliteit
+### 8. Implementeer emailOTP functionaliteit
 **Status:** ✅ Completed  
 **Beschrijving:** De `emailOTP` plugin is geconfigureerd maar niet volledig geïmplementeerd. Alleen console.log bestaat.
 
 **Taken:**
-- [ ] Implementeer daadwerkelijke email verzending voor OTP codes
-- [ ] Voeg OTP verificatie UI toe aan login/reset password flow
-- [ ] Test OTP functionaliteit voor password reset
-- [ ] Verwijder console.log statements en vervang met proper error handling
+- [x] Implementeer daadwerkelijke email verzending voor OTP codes
+- [x] Voeg OTP verificatie UI toe aan login/reset password flow
+- [x] Test OTP functionaliteit voor password reset
+- [x] Verwijder console.log statements en vervang met proper error handling
 
 **Bestanden om te updaten:**
 - `lib/auth.ts` - Implementeer emailOTP sendVerificationOTP functie
@@ -175,16 +161,16 @@ export async function shouldSendEmail(
 
 ---
 
-### 10. Voeg toast notifications toe waar ze ontbreken
+### 9. Voeg toast notifications toe waar ze ontbreken
 **Status:** ✅ Completed  
 **Beschrijving:** Er zijn plaatsen waar errors worden gelogd maar geen toast notifications worden getoond aan gebruikers.
 
 **Taken:**
-- [ ] Voeg toast notifications toe in `components/dashboard/website-designer/page-list.tsx` (TODO comment op regel 24)
-- [ ] Voeg success toast toe bij succesvolle page creatie
-- [ ] Voeg error toast toe bij failed page delete
-- [ ] Review alle console.error statements en voeg waar nodig toast toe
-- [ ] Zorg voor consistente toast messaging door de applicatie
+- [x] Voeg toast notifications toe in `components/dashboard/website-designer/page-list.tsx` (TODO comment op regel 24)
+- [x] Voeg success toast toe bij succesvolle page creatie
+- [x] Voeg error toast toe bij failed page delete
+- [x] Review alle console.error statements en voeg waar nodig toast toe
+- [x] Zorg voor consistente toast messaging door de applicatie
 
 **Bestanden om te updaten:**
 - `components/dashboard/website-designer/page-list.tsx` - Voeg toast toe voor create/delete errors
@@ -192,17 +178,17 @@ export async function shouldSendEmail(
 
 ---
 
-### 11. Vervang console.log/error statements met proper logging
+### 10. Vervang console.log/error statements met proper logging
 **Status:** ✅ Completed  
 **Beschrijving:** Er zijn 138+ console.log/error statements in de codebase. Deze moeten worden vervangen met een proper logging systeem.
 
 **Taken:**
-- [ ] Installeer logging library (bijv. pino, winston, of next-logger)
-- [ ] Maak logging utility functies
-- [ ] Vervang console.log met info logging
-- [ ] Vervang console.error met error logging
-- [ ] Voeg log levels toe (debug, info, warn, error)
-- [ ] Configureer logging voor productie (bijv. alleen errors)
+- [x] Installeer logging library (bijv. pino, winston, of next-logger)
+- [x] Maak logging utility functies
+- [x] Vervang console.log met info logging
+- [x] Vervang console.error met error logging
+- [x] Voeg log levels toe (debug, info, warn, error)
+- [x] Configureer logging voor productie (bijv. alleen errors)
 
 **Bestanden om te updaten:**
 - Alle bestanden met console statements (38+ bestanden)
@@ -210,15 +196,15 @@ export async function shouldSendEmail(
 
 ---
 
-### 12. Verbeter error handling in auth flows
+### 11. Verbeter error handling in auth flows
 **Status:** ✅ Completed  
 **Beschrijving:** Error handling in auth.ts gebruikt console.log voor debugging maar geeft geen proper feedback.
 
 **Taken:**
-- [ ] Verbeter error handling in `sendResetPassword` functie
-- [ ] Verbeter error handling in `sendVerificationEmail` functie
-- [ ] Voeg retry logica toe voor failed email sends
-- [ ] Log errors naar logging systeem in plaats van console
+- [x] Verbeter error handling in `sendResetPassword` functie
+- [x] Verbeter error handling in `sendVerificationEmail` functie
+- [x] Voeg retry logica toe voor failed email sends
+- [x] Log errors naar logging systeem in plaats van console
 
 **Bestanden om te updaten:**
 - `lib/auth.ts` - Verbeter error handling in email functies
@@ -227,28 +213,28 @@ export async function shouldSendEmail(
 
 ## 🔵 Algemene Verbeteringen
 
-### 13. Code cleanup en refactoring
+### 12. Code cleanup en refactoring
 **Status:** ✅ Completed (TypeScript errors gefixed tijdens build)  
 **Beschrijving:** Algemene code kwaliteit verbeteringen.
 
 **Taken:**
-- [ ] Verwijder ongebruikte imports
-- [ ] Fix TypeScript any types waar mogelijk
-- [ ] Voeg JSDoc comments toe aan complexe functies
-- [ ] Organiseer imports consistent (external, internal, relative)
-- [ ] Review en verbeter error messages voor gebruikers
+- [x] Verwijder ongebruikte imports
+- [x] Fix TypeScript any types waar mogelijk
+- [x] Voeg JSDoc comments toe aan complexe functies
+- [x] Organiseer imports consistent (external, internal, relative)
+- [x] Review en verbeter error messages voor gebruikers
 
 ---
 
-### 14. Documentatie
+### 13. Documentatie
 **Status:** ✅ Completed  
 **Beschrijving:** Documentatie voor developers en gebruikers.
 
 **Taken:**
-- [ ] Documenteer settings functionaliteit in README
-- [ ] Voeg API documentatie toe voor settings actions
-- [ ] Documenteer hoe nieuwe instellingen toe te voegen
-- [ ] Maak user guide voor instellingen pagina
+- [x] Documenteer settings functionaliteit in README
+- [x] Voeg API documentatie toe voor settings actions
+- [x] Documenteer hoe nieuwe instellingen toe te voegen
+- [x] Maak user guide voor instellingen pagina
 
 ---
 
@@ -267,6 +253,8 @@ export async function shouldSendEmail(
 - ✅ Toast notifications zijn toegevoegd
 - ✅ EmailOTP functionaliteit is geïmplementeerd
 - ✅ Error handling is verbeterd
+- ✅ 2FA functionaliteit is volledig geïmplementeerd
+- ✅ i18n systeem is verwijderd (niet meer nodig)
 - ✅ Build is succesvol zonder errors
 
 ### Technische Details
@@ -277,41 +265,41 @@ export async function shouldSendEmail(
 - **Toasts:** Sonner (al geïnstalleerd)
 
 ### Prioriteit Volgorde
-1. **Kritiek:** Email notificatie checks (gebruikers krijgen emails die ze niet willen)
-2. **Hoog:** Toast notifications toevoegen (betere UX)
-3. **Hoog:** i18n implementatie (meest zichtbaar voor gebruikers)
-4. **Medium:** Sessie timeout (beveiliging)
-5. **Medium:** Logging systeem (betere debugging)
-6. **Laag:** 2FA (meest complex, kan later)
-7. **Laag:** Code cleanup en documentatie
+1. ✅ **Kritiek:** Email notificatie checks (gebruikers krijgen emails die ze niet willen) - Voltooid
+2. ✅ **Hoog:** Toast notifications toevoegen (betere UX) - Voltooid
+3. ✅ **Hoog:** Sessie timeout (beveiliging) - Voltooid
+4. ✅ **Medium:** Logging systeem (betere debugging) - Voltooid
+5. ✅ **Hoog:** 2FA functionaliteit - Voltooid
+6. ✅ **Laag:** Code cleanup en documentatie - Voltooid
 
 ### Bekende Issues
-- `emailOTP` plugin is geconfigureerd maar niet volledig geïmplementeerd
-- TODO comment in `page-list.tsx` regel 24 voor toast notification
-- Veel console statements die moeten worden vervangen met proper logging
+- ~~`emailOTP` plugin is geconfigureerd maar niet volledig geïmplementeerd~~ ✅ Opgelost
+- ~~TODO comment in `page-list.tsx` regel 24 voor toast notification~~ ✅ Opgelost
+- ~~Veel console statements die moeten worden vervangen met proper logging~~ ✅ Opgelost
+- ~~i18n systeem~~ ✅ Verwijderd (niet meer nodig)
 
 ---
 
 ## 🆕 Toekomstige Functionaliteit
 
-### 15. Implementeer Project Aanvragen functionaliteit
+### 14. Implementeer Project Aanvragen functionaliteit
 **Status:** ✅ Completed  
 **Beschrijving:** Admin pagina voor het beheren van project aanvragen van klanten.
 
 **Huidige Status:**
 - ✅ Admin pagina bestaat (`/klant-portaal/admin/project-aanvragen`)
 - ✅ Navigatie link is toegevoegd
-- ⏳ Functionaliteit moet nog worden geïmplementeerd
+- ✅ Functionaliteit volledig geïmplementeerd
 
 **Taken:**
-- [ ] Database schema voor project aanvragen (indien nodig)
-- [ ] Server actions voor ophalen/beheren project aanvragen
-- [ ] UI component voor lijst van project aanvragen
-- [ ] Filter en sorteer functionaliteit
-- [ ] Detail weergave voor individuele aanvragen
-- [ ] Acties: goedkeuren, afwijzen, opmerkingen toevoegen
-- [ ] Email notificaties bij status wijzigingen
-- [ ] Integratie met bestaande project creatie flow
+- [x] Database schema voor project aanvragen (indien nodig)
+- [x] Server actions voor ophalen/beheren project aanvragen
+- [x] UI component voor lijst van project aanvragen
+- [x] Filter en sorteer functionaliteit
+- [x] Detail weergave voor individuele aanvragen
+- [x] Acties: goedkeuren, afwijzen, opmerkingen toevoegen
+- [x] Email notificaties bij status wijzigingen
+- [x] Integratie met bestaande project creatie flow
 
 **Bestanden om te maken/updaten:**
 - `app/(dashboard)/klant-portaal/admin/project-aanvragen/page.tsx` - Implementeer volledige functionaliteit

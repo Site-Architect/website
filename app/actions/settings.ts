@@ -8,7 +8,6 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 export type UserSettings = {
-  language: string;
   emailNotifications: boolean;
   projectUpdates: boolean;
   marketingEmails: boolean;
@@ -17,7 +16,6 @@ export type UserSettings = {
 };
 
 const defaultSettings: UserSettings = {
-  language: "nl",
   emailNotifications: true,
   projectUpdates: true,
   marketingEmails: false,
@@ -52,7 +50,6 @@ export async function getUserSettings(): Promise<{ success: boolean; settings?: 
     return {
       success: true,
       settings: {
-        language: settings.language,
         emailNotifications: settings.emailNotifications,
         projectUpdates: settings.projectUpdates,
         marketingEmails: settings.marketingEmails,
@@ -86,14 +83,6 @@ export async function saveUserSettings(settings: Partial<UserSettings>): Promise
       }
     }
 
-    // Valideer language
-    if (settings.language !== undefined) {
-      const validLanguages = ["nl", "en", "fr"];
-      if (!validLanguages.includes(settings.language)) {
-        return { success: false, error: "Ongeldige taal" };
-      }
-    }
-
     // Check of instellingen al bestaan
     const [existing] = await db
       .select()
@@ -115,7 +104,7 @@ export async function saveUserSettings(settings: Partial<UserSettings>): Promise
       await db.insert(userSettings).values({
         id: crypto.randomUUID(),
         userId: session.user.id,
-        language: settings.language ?? defaultSettings.language,
+        language: "nl", // Default language, niet meer gebruikt maar blijft in database
         emailNotifications: settings.emailNotifications ?? defaultSettings.emailNotifications,
         projectUpdates: settings.projectUpdates ?? defaultSettings.projectUpdates,
         marketingEmails: settings.marketingEmails ?? defaultSettings.marketingEmails,
