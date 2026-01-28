@@ -117,10 +117,20 @@ export default function Settings() {
     const loadSessions = async () => {
         setIsLoadingSessions(true);
         try {
-            const sessionsData = await authClient.listSessions();
-            setSessions(Array.isArray(sessionsData) ? sessionsData : sessionsData?.sessions || []);
+            const result = await authClient.listSessions();
+            // Handle both { data, error } structure and direct array
+            if (result && 'data' in result) {
+                // Better Auth returns { data, error }
+                setSessions(Array.isArray(result.data) ? result.data : []);
+            } else if (Array.isArray(result)) {
+                // Direct array response
+                setSessions(result);
+            } else {
+                setSessions([]);
+            }
         } catch (error) {
             console.error("Error loading sessions:", error);
+            setSessions([]);
         } finally {
             setIsLoadingSessions(false);
         }
@@ -129,11 +139,17 @@ export default function Settings() {
     const handleRevokeSession = async (token: string) => {
         setIsRevokingSession(token);
         try {
-            await authClient.revokeSession({ token });
-            toast.success("Sessie verwijderd", {
-                description: "Het apparaat is uitgelogd.",
-            });
-            await loadSessions();
+            const result = await authClient.revokeSession({ token });
+            if (result && 'error' in result && result.error) {
+                toast.error("Kon sessie niet verwijderen", {
+                    description: result.error.message || "Onbekende fout",
+                });
+            } else {
+                toast.success("Sessie verwijderd", {
+                    description: "Het apparaat is uitgelogd.",
+                });
+                await loadSessions();
+            }
         } catch (error) {
             toast.error("Kon sessie niet verwijderen", {
                 description: error instanceof Error ? error.message : "Onbekende fout",
@@ -146,11 +162,17 @@ export default function Settings() {
     const handleRevokeOtherSessions = async () => {
         setIsRevokingSession("other");
         try {
-            await authClient.revokeOtherSessions();
-            toast.success("Andere sessies verwijderd", {
-                description: "Alle andere apparaten zijn uitgelogd.",
-            });
-            await loadSessions();
+            const result = await authClient.revokeOtherSessions();
+            if (result && 'error' in result && result.error) {
+                toast.error("Kon andere sessies niet verwijderen", {
+                    description: result.error.message || "Onbekende fout",
+                });
+            } else {
+                toast.success("Andere sessies verwijderd", {
+                    description: "Alle andere apparaten zijn uitgelogd.",
+                });
+                await loadSessions();
+            }
         } catch (error) {
             toast.error("Kon andere sessies niet verwijderen", {
                 description: error instanceof Error ? error.message : "Onbekende fout",
@@ -184,7 +206,8 @@ export default function Settings() {
                 password: disablePassword,
             });
 
-            const disabled = !error && (data?.twoFactorDisabled === true || data);
+            // Better Auth returns { status: boolean } for disable
+            const disabled = !error && (data?.status === true || !!data);
             if (disabled) {
                 await saveUserSettings({ twoFactorEnabled: false });
                 setTwoFactorEnabled(false);

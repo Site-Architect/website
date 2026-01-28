@@ -40,9 +40,10 @@ export default function TwoFactorSetup({ open, onOpenChange, onSuccess }: TwoFac
       if (!error && data) {
         const totpURI = data.totpURI;
         const backupCodes = data.backupCodes || [];
-        let secret = data.secret || "";
-
-        if (!secret && totpURI) {
+        
+        // Extract secret from totpURI (Better Auth doesn't return secret directly)
+        let secret = "";
+        if (totpURI) {
           try {
             const url = new URL(totpURI);
             secret = url.searchParams.get("secret") || "";

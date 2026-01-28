@@ -84,12 +84,10 @@ export function LoginForm({
       return;
     }
 
-    if (data?.twoFactorRedirect) {
-      setErrorMessage("2FA verificatie vereist. Voltooi eerst de verificatie.");
-      return;
+    // If login successful, redirect (Better Auth handles 2FA automatically)
+    if (data) {
+      redirect(callbackURL);
     }
-
-    redirect(callbackURL);
   }
 
   const [emailInput, setEmailInput] = useState(email || "");
