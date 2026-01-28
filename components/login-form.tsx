@@ -20,10 +20,9 @@ import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { authClient } from "@/lib/auth-client"
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Loader } from "lucide-react";
 import { BetterAuthError } from "better-auth";
-import TwoFactorVerification from "@/components/two-factor-verification";
 
 const sendErrorMessage = (error: BetterAuthError, setErrorMessage: (message: string | null) => void) => {
   const message = error.message;
@@ -37,10 +36,8 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div"> & { email?: string; redirect?: string }) {
 
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState<false | "google" | "email">(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [show2FA, setShow2FA] = useState(false);
   const callbackURL = redirectUrl || "/klant-portaal";
   
   const signInGoogle = async () => {
@@ -48,55 +45,28 @@ export function LoginForm({
     setIsLoading("google");
     await authClient.signIn.social({
       provider: "google",
-      callbackURL: `/auth-callback?redirect=${encodeURIComponent(callbackURL)}`,
+      callbackURL,
     })
     setIsLoading(false);
   }
-
-  const [pendingEmail, setPendingEmail] = useState<string>("");
-  const [pendingPassword, setPendingPassword] = useState<string>("");
 
   const signInEmail = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setErrorMessage(null);
     setIsLoading("email");
-    
     const { error } = await authClient.signIn.email({
       email: emailInput,
       password: passwordInput,
       callbackURL,
     })
+    setIsLoading(false);
 
-    if (error) {
-      setIsLoading(false);
+    if (error?.status !== 200) {
       sendErrorMessage(error as unknown as BetterAuthError, setErrorMessage);
-      return;
     }
 
-    // Login successful, check if 2FA is required
-    try {
-      const response = await fetch("/api/auth/check-2fa", {
-        method: "GET",
-        credentials: "include",
-      });
-      const data = await response.json();
-      
-      if (data.requires2FA) {
-        // Store credentials temporarily for re-login after 2FA
-        setPendingEmail(emailInput);
-        setPendingPassword(passwordInput);
-        // Remove session until 2FA is verified
-        await authClient.signOut();
-        setIsLoading(false);
-        setShow2FA(true);
-      } else {
-        setIsLoading(false);
-        router.push(callbackURL);
-      }
-    } catch (err) {
-      setIsLoading(false);
-      // If check fails, just redirect
-      router.push(callbackURL);
+    if (error?.status === 200) {
+      redirect(callbackURL);
     }
   }
 
@@ -171,35 +141,6 @@ export function LoginForm({
         Door door te gaan, gaat u akkoord met onze <Link href="/algemene-voorwaarden">Algemene Voorwaarden</Link>{" "}
         en <Link href="/privacy-beleid">Privacybeleid</Link>.
       </FieldDescription>
-      <TwoFactorVerification
-        open={show2FA}
-        onVerified={async () => {
-          setShow2FA(false);
-          // Re-login after 2FA verification
-          if (pendingEmail && pendingPassword) {
-            setIsLoading("email");
-            const { error } = await authClient.signIn.email({
-              email: pendingEmail,
-              password: pendingPassword,
-              callbackURL,
-            });
-            setIsLoading(false);
-            if (!error) {
-              // Clear stored credentials
-              setPendingEmail("");
-              setPendingPassword("");
-              router.push(callbackURL);
-            } else {
-              setErrorMessage("Fout bij opnieuw inloggen na 2FA verificatie");
-            }
-          } else {
-            router.push(callbackURL);
-          }
-        }}
-        redirectUrl={callbackURL}
-        email={pendingEmail}
-        password={pendingPassword}
-      />
     </div>
   )
 }

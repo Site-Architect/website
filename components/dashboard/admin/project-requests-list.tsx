@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   IconLoader2, 
@@ -8,10 +8,7 @@ import {
   IconX, 
   IconFile, 
   IconCalendar,
-  IconUser,
-  IconSortAscending,
-  IconSortDescending,
-  IconFilter
+  IconUser
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { approveProject, rejectProject, type ProjectRequest } from "@/app/actions/project-requests";
@@ -28,21 +25,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { logger } from "@/lib/logger";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 
 interface ProjectRequestsListProps {
   initialRequests: ProjectRequest[];
 }
-
-type SortField = "name" | "date" | "owner";
-type SortOrder = "asc" | "desc";
 
 export default function ProjectRequestsList({ initialRequests }: ProjectRequestsListProps) {
   const [requests, setRequests] = useState<ProjectRequest[]>(initialRequests);
@@ -50,9 +36,6 @@ export default function ProjectRequestsList({ initialRequests }: ProjectRequests
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<Record<string, string>>({});
   const [rejectDialogOpen, setRejectDialogOpen] = useState<Record<string, boolean>>({});
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortField, setSortField] = useState<SortField>("date");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
 
   const handleApprove = async (projectId: string) => {
     setProcessingId(projectId);
@@ -104,92 +87,17 @@ export default function ProjectRequestsList({ initialRequests }: ProjectRequests
     });
   }
 
-  // Filter and sort requests
-  const filteredAndSortedRequests = useMemo(() => {
-    let filtered = requests;
-
-    // Apply search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (req) =>
-          req.name.toLowerCase().includes(query) ||
-          req.ownerName.toLowerCase().includes(query) ||
-          req.ownerEmail.toLowerCase().includes(query) ||
-          req.description?.toLowerCase().includes(query)
-      );
-    }
-
-    // Apply sorting
-    const sorted = [...filtered].sort((a, b) => {
-      let comparison = 0;
-      
-      switch (sortField) {
-        case "name":
-          comparison = a.name.localeCompare(b.name);
-          break;
-        case "date":
-          const dateA = a.lastSubmissionDate?.getTime() || 0;
-          const dateB = b.lastSubmissionDate?.getTime() || 0;
-          comparison = dateA - dateB;
-          break;
-        case "owner":
-          comparison = a.ownerName.localeCompare(b.ownerName);
-          break;
-      }
-
-      return sortOrder === "asc" ? comparison : -comparison;
-    });
-
-    return sorted;
-  }, [requests, searchQuery, sortField, sortOrder]);
+  if (requests.length === 0) {
+    return (
+      <div className="rounded-md border p-8 text-center text-muted-foreground">
+        <p>Geen project aanvragen gevonden.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
-      {/* Filter and Sort Controls */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div className="flex-1 w-full sm:max-w-md">
-          <div className="relative">
-            <Input
-              placeholder="Zoek projecten..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-            <IconFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 size-4 text-muted-foreground" />
-          </div>
-        </div>
-        <div className="flex gap-2 items-center">
-          <Select value={sortField} onValueChange={(value) => setSortField(value as SortField)}>
-            <SelectTrigger className="w-[140px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="date">Datum</SelectItem>
-              <SelectItem value="name">Naam</SelectItem>
-              <SelectItem value="owner">Eigenaar</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
-          >
-            {sortOrder === "asc" ? (
-              <IconSortAscending className="size-4" />
-            ) : (
-              <IconSortDescending className="size-4" />
-            )}
-          </Button>
-        </div>
-      </div>
-
-      {filteredAndSortedRequests.length === 0 ? (
-        <div className="rounded-md border p-8 text-center text-muted-foreground">
-          <p>Geen project aanvragen gevonden.</p>
-        </div>
-      ) : (
-        filteredAndSortedRequests.map((request) => (
+      {requests.map((request) => (
         <div
           key={request.id}
           className="rounded-lg border bg-card p-6 space-y-4"
@@ -210,9 +118,7 @@ export default function ProjectRequestsList({ initialRequests }: ProjectRequests
                 </div>
                 <div className="flex items-center gap-1">
                   <IconCalendar className="size-4" />
-                  <span>
-                    Ingediend: {formatDate(request.lastSubmissionDate)}
-                  </span>
+                  <span>Ingediend: {formatDate(request.lastSubmissionDate)}</span>
                 </div>
                 {request.filesCount > 0 && (
                   <div className="flex items-center gap-1">
@@ -257,21 +163,19 @@ export default function ProjectRequestsList({ initialRequests }: ProjectRequests
                     ) : (
                       <IconX className="size-4" />
                     )}
-                    Project afwijzen
+                    Afwijzen
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      Project afwijzen
-                    </AlertDialogTitle>
+                    <AlertDialogTitle>Project afwijzen</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Weet je zeker dat je dit project wilt afwijzen?
+                      Weet je zeker dat je dit project wilt afwijzen? Je kunt een reden opgeven (optioneel).
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <div className="space-y-4 py-4">
                     <Textarea
-                      placeholder="Reden voor afwijzing (optioneel)"
+                      placeholder="Reden voor afwijzing (optioneel)..."
                       value={rejectReason[request.id] || ""}
                       onChange={(e) =>
                         setRejectReason(prev => ({ ...prev, [request.id]: e.target.value }))
@@ -285,7 +189,7 @@ export default function ProjectRequestsList({ initialRequests }: ProjectRequests
                       onClick={() => handleReject(request.id)}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Project afwijzen
+                      Afwijzen
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -307,8 +211,7 @@ export default function ProjectRequestsList({ initialRequests }: ProjectRequests
             </div>
           </div>
         </div>
-      ))
-      )}
+      ))}
     </div>
   );
 }

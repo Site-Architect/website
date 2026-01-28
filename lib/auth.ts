@@ -111,8 +111,7 @@ export const auth = betterAuth({
     socialProviders: {
         google: { 
             clientId: process.env.GOOGLE_CLIENT_ID as string, 
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-            callbackURL: "/klant-portaal/auth-callback", 
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string, 
         }, 
     },
     databaseHooks: {
@@ -158,22 +157,6 @@ export const auth = betterAuth({
                             .from(userSettings)
                             .where(eq(userSettings.userId, sessionData.userId))
                             .limit(1);
-
-                        // Check if 2FA is required
-                        if (settings?.twoFactorEnabled) {
-                            // Check if 2FA has been verified via cookie (for Google login)
-                            const request = ctx?.context?.request;
-                            if (request) {
-                                const cookies = request.headers.get("cookie") || "";
-                                const verifiedCookie = cookies.includes(`2fa-verified-${sessionData.userId}=true`);
-                                
-                                // If 2FA is required but not verified, don't create session
-                                // This will be handled by the callback page
-                                if (!verifiedCookie) {
-                                    // Allow session creation - callback page will handle 2FA check
-                                }
-                            }
-                        }
 
                         const timeoutMinutes = settings?.sessionTimeout ?? 30;
                         const expiresAt = new Date();

@@ -289,29 +289,6 @@ export const userSettings = sqliteTable(
   ],
 );
 
-export const twoFactorAuth = sqliteTable(
-  "two_factor_auth",
-  {
-    id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" })
-      .unique(),
-    secret: text("secret").notNull(),
-    backupCodes: text("backup_codes"), // JSON array of backup codes
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .$onUpdate(() => /* @__PURE__ */ new Date())
-      .notNull(),
-  },
-  (table) => [
-    index("two_factor_auth_userId_idx").on(table.userId),
-  ],
-);
-
 export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),

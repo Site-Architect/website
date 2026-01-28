@@ -7,10 +7,6 @@ import { headers } from "next/headers";
 import { eq, desc, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
-import { resend } from "@/lib/resend";
-import { ProjectApprovedEmail } from "@/components/email-template/project-approved";
-import { ProjectRejectedEmail } from "@/components/email-template/project-rejected";
-import { shouldSendEmail } from "@/lib/utils/email-preferences";
 
 export type ProjectRequest = {
   id: string;
@@ -145,29 +141,6 @@ export async function approveProject(projectId: string): Promise<{
       return { success: false, error: "Geen toegang" };
     }
 
-    // Get project and owner info before updating
-    const [project] = await db
-      .select({
-        name: projects.name,
-        ownerId: projects.ownerId,
-      })
-      .from(projects)
-      .where(eq(projects.id, projectId))
-      .limit(1);
-
-    if (!project) {
-      return { success: false, error: "Project niet gevonden" };
-    }
-
-    const [owner] = await db
-      .select({
-        name: user.name,
-        email: user.email,
-      })
-      .from(user)
-      .where(eq(user.id, project.ownerId))
-      .limit(1);
-
     // Update project to active and remove submitted status
     await db
       .update(projects)
@@ -179,32 +152,6 @@ export async function approveProject(projectId: string): Promise<{
       .where(eq(projects.id, projectId));
 
     logger.info("Project approved", { projectId, adminId: session.user.id });
-
-    // Send email notification if user has email notifications enabled
-    if (owner?.email) {
-      const shouldSend = await shouldSendEmail(project.ownerId, 'projectUpdates');
-      if (shouldSend) {
-        const headersList = await headers();
-        const host = headersList.get("host") || "localhost:3000";
-        const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-        const projectUrl = `${protocol}://${host}/klant-portaal/project/${projectId}`;
-
-        try {
-          await resend.emails.send({
-            from: "Site Architect <info@mail.sitearchitect.be>",
-            to: owner.email,
-            subject: `Je project "${project.name}" is goedgekeurd!`,
-            react: ProjectApprovedEmail({
-              projectName: project.name,
-              userName: owner.name || "Gebruiker",
-              projectUrl,
-            }),
-          });
-        } catch (error) {
-          logger.error("Error sending approval email", error, { projectId, ownerEmail: owner.email });
-        }
-      }
-    }
 
     revalidatePath("/klant-portaal/admin/project-aanvragen");
     revalidatePath(`/klant-portaal/project/${projectId}`);
@@ -237,29 +184,6 @@ export async function rejectProject(projectId: string, reason?: string): Promise
       return { success: false, error: "Geen toegang" };
     }
 
-    // Get project and owner info before updating
-    const [project] = await db
-      .select({
-        name: projects.name,
-        ownerId: projects.ownerId,
-      })
-      .from(projects)
-      .where(eq(projects.id, projectId))
-      .limit(1);
-
-    if (!project) {
-      return { success: false, error: "Project niet gevonden" };
-    }
-
-    const [owner] = await db
-      .select({
-        name: user.name,
-        email: user.email,
-      })
-      .from(user)
-      .where(eq(user.id, project.ownerId))
-      .limit(1);
-
     // Update project to not submitted and not active
     await db
       .update(projects)
@@ -275,33 +199,6 @@ export async function rejectProject(projectId: string, reason?: string): Promise
       adminId: session.user.id,
       reason: reason || "Geen reden opgegeven"
     });
-
-    // Send email notification if user has email notifications enabled
-    if (owner?.email) {
-      const shouldSend = await shouldSendEmail(project.ownerId, 'projectUpdates');
-      if (shouldSend) {
-        const headersList = await headers();
-        const host = headersList.get("host") || "localhost:3000";
-        const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-        const projectUrl = `${protocol}://${host}/klant-portaal/project/${projectId}`;
-
-        try {
-          await resend.emails.send({
-            from: "Site Architect <info@mail.sitearchitect.be>",
-            to: owner.email,
-            subject: `Status update voor project "${project.name}"`,
-            react: ProjectRejectedEmail({
-              projectName: project.name,
-              userName: owner.name || "Gebruiker",
-              reason: reason || undefined,
-              projectUrl,
-            }),
-          });
-        } catch (error) {
-          logger.error("Error sending rejection email", error, { projectId, ownerEmail: owner.email });
-        }
-      }
-    }
 
     revalidatePath("/klant-portaal/admin/project-aanvragen");
     revalidatePath(`/klant-portaal/project/${projectId}`);
