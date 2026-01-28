@@ -89,6 +89,16 @@ export const auth = betterAuth({
                 }
 			}
 		}),
+        twoFactor({
+            issuer: "Site Architect",
+            schema: {
+                user: {
+                    fields: {
+                        twoFactorEnabled: "two_factor_enabled",
+                    },
+                },
+            },
+        }),
     ],
     emailVerification: {
         sendVerificationEmail: async ( { user, url, token }, request) => {

@@ -7,11 +7,28 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Bell, Shield, Globe, Save, Loader2 } from "lucide-react";
+import { Bell, Shield, Globe, Save, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
 import { getUserSettings, saveUserSettings } from "@/app/actions/settings";
+import { checkAccountType } from "@/app/actions/two-factor";
+import { authClient } from "@/lib/auth-client";
+import TwoFactorSetup from "./two-factor-setup";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function Settings() {
+    const { data: authSession } = authClient.useSession();
+    const currentSessionToken =
+        (authSession as any)?.session?.token ||
+        (authSession as any)?.token;
     const [emailNotifications, setEmailNotifications] = useState(true);
     const [projectUpdates, setProjectUpdates] = useState(true);
     const [marketingEmails, setMarketingEmails] = useState(false);
@@ -30,10 +47,40 @@ export default function Settings() {
         language: string;
         sessionTimeout: number;
     } | null>(null);
+    const [hasPassword, setHasPassword] = useState<boolean | null>(null);
+    const [isSocialOnly, setIsSocialOnly] = useState(false);
+    const [accountProviders, setAccountProviders] = useState<string[]>([]);
+    const [isCheckingAccountType, setIsCheckingAccountType] = useState(true);
+    const [showSetupDialog, setShowSetupDialog] = useState(false);
+    const [showDisableDialog, setShowDisableDialog] = useState(false);
+    const [disablePassword, setDisablePassword] = useState("");
+    const [isDisabling, setIsDisabling] = useState(false);
+    const [sessions, setSessions] = useState<any[]>([]);
+    const [isLoadingSessions, setIsLoadingSessions] = useState(false);
+    const [isRevokingSession, setIsRevokingSession] = useState<string | null>(null);
+    const [isReauthing, setIsReauthing] = useState(false);
 
     useEffect(() => {
         loadSettings();
+        checkAccount();
+        loadSessions();
     }, []);
+
+    const checkAccount = async () => {
+        setIsCheckingAccountType(true);
+        try {
+            const result = await checkAccountType();
+            if (result.success) {
+                setHasPassword(result.hasPassword ?? false);
+                setIsSocialOnly(result.isSocialOnly ?? false);
+                setAccountProviders(result.providers ?? []);
+            }
+        } catch (error) {
+            console.error("Error checking account type:", error);
+        } finally {
+            setIsCheckingAccountType(false);
+        }
+    };
 
     const loadSettings = async () => {
         setIsLoading(true);
@@ -67,6 +114,52 @@ export default function Settings() {
         }
     };
 
+    const loadSessions = async () => {
+        setIsLoadingSessions(true);
+        try {
+            const sessionsData = await authClient.listSessions();
+            setSessions(Array.isArray(sessionsData) ? sessionsData : sessionsData?.sessions || []);
+        } catch (error) {
+            console.error("Error loading sessions:", error);
+        } finally {
+            setIsLoadingSessions(false);
+        }
+    };
+
+    const handleRevokeSession = async (token: string) => {
+        setIsRevokingSession(token);
+        try {
+            await authClient.revokeSession({ token });
+            toast.success("Sessie verwijderd", {
+                description: "Het apparaat is uitgelogd.",
+            });
+            await loadSessions();
+        } catch (error) {
+            toast.error("Kon sessie niet verwijderen", {
+                description: error instanceof Error ? error.message : "Onbekende fout",
+            });
+        } finally {
+            setIsRevokingSession(null);
+        }
+    };
+
+    const handleRevokeOtherSessions = async () => {
+        setIsRevokingSession("other");
+        try {
+            await authClient.revokeOtherSessions();
+            toast.success("Andere sessies verwijderd", {
+                description: "Alle andere apparaten zijn uitgelogd.",
+            });
+            await loadSessions();
+        } catch (error) {
+            toast.error("Kon andere sessies niet verwijderen", {
+                description: error instanceof Error ? error.message : "Onbekende fout",
+            });
+        } finally {
+            setIsRevokingSession(null);
+        }
+    };
+
     const checkForChanges = () => {
         if (!originalSettings) return;
         const hasChanges = 
@@ -77,6 +170,61 @@ export default function Settings() {
             language !== originalSettings.language ||
             sessionTimeout !== originalSettings.sessionTimeout;
         setHasUnsavedChanges(hasChanges);
+    };
+
+    const handleDisableTwoFactor = async () => {
+        if (!disablePassword) {
+            toast.error("Voer uw wachtwoord in");
+            return;
+        }
+
+        setIsDisabling(true);
+        try {
+            const { data, error } = await authClient.twoFactor.disable({
+                password: disablePassword,
+            });
+
+            const disabled = !error && (data?.twoFactorDisabled === true || data);
+            if (disabled) {
+                await saveUserSettings({ twoFactorEnabled: false });
+                setTwoFactorEnabled(false);
+                setOriginalSettings((prev) => prev ? { ...prev, twoFactorEnabled: false } : null);
+                setShowDisableDialog(false);
+                setDisablePassword("");
+                toast.success("2FA uitgeschakeld", {
+                    description: "Twee-factor authenticatie is succesvol uitgeschakeld",
+                });
+                await loadSettings();
+
+                const sessionResult = await authClient.getSession();
+                const hasSession = !!sessionResult?.data;
+                if (!hasSession && authSession?.user?.email) {
+                    setIsReauthing(true);
+                    const callbackURL = typeof window !== "undefined" ? window.location.pathname : "/klant-portaal";
+                    const signInResult = await authClient.signIn.email({
+                        email: authSession.user.email,
+                        password: disablePassword,
+                        callbackURL,
+                    });
+                    if (signInResult?.error) {
+                        toast.error("Opnieuw aanmelden mislukt", {
+                            description: signInResult.error.message || "Log opnieuw in om verder te gaan.",
+                        });
+                    }
+                    setIsReauthing(false);
+                }
+            } else {
+                toast.error("Fout", {
+                    description: error?.message || "Kon 2FA niet uitschakelen",
+                });
+            }
+        } catch (error) {
+            toast.error("Fout", {
+                description: "Er is een fout opgetreden bij het uitschakelen van 2FA",
+            });
+        } finally {
+            setIsDisabling(false);
+        }
     };
 
     const validateSessionTimeout = (value: number) => {
@@ -96,12 +244,12 @@ export default function Settings() {
 
         setIsSaving(true);
         try {
+            // Verwijder twoFactorEnabled uit save - wordt nu via dedicated flow beheerd
             const result = await saveUserSettings({
                 language,
                 emailNotifications,
                 projectUpdates,
                 marketingEmails,
-                twoFactorEnabled,
                 sessionTimeout,
             });
 
@@ -113,7 +261,7 @@ export default function Settings() {
                     emailNotifications,
                     projectUpdates,
                     marketingEmails,
-                    twoFactorEnabled,
+                    twoFactorEnabled, // Behoud huidige waarde
                     language,
                     sessionTimeout,
                 });
@@ -129,6 +277,11 @@ export default function Settings() {
         } finally {
             setIsSaving(false);
         }
+    };
+
+    const handleTwoFactorSuccess = async () => {
+        await loadSettings();
+        await checkAccount();
     };
 
     if (isLoading) {
@@ -249,22 +402,93 @@ export default function Settings() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="two-factor">Twee-factor authenticatie</Label>
-                            <p className="text-sm text-muted-foreground">
-                                Voeg een extra beveiligingslaag toe aan uw account
-                            </p>
+                    {isCheckingAccountType ? (
+                        <div className="flex items-center justify-center py-4">
+                            <Loader2 className="size-4 animate-spin text-muted-foreground" />
                         </div>
-                        <Switch
-                            id="two-factor"
-                            checked={twoFactorEnabled}
-                            onCheckedChange={(checked) => {
-                                setTwoFactorEnabled(checked);
-                                checkForChanges();
-                            }}
-                        />
-                    </div>
+                    ) : !hasPassword ? (
+                        // Social-only account
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="two-factor">Twee-factor authenticatie</Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        Voeg een extra beveiligingslaag toe aan uw account
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="two-factor"
+                                    checked={false}
+                                    disabled
+                                />
+                            </div>
+                            <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg">
+                                <Info className="size-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                                <div className="space-y-1">
+                                    <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                                        Twee-factor authenticatie is alleen beschikbaar voor accounts met een wachtwoord.
+                                    </p>
+                                    <p className="text-sm text-blue-800 dark:text-blue-200">
+                                        Uw account gebruikt {accountProviders.includes("google") ? "Google" : accountProviders.join(", ")} authenticatie. 
+                                        {accountProviders.includes("google") && " Voor extra beveiliging kunt u 2FA inschakelen in uw Google account instellingen."}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    ) : twoFactorEnabled ? (
+                        // 2FA enabled - show disable button
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="two-factor">Twee-factor authenticatie</Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        Twee-factor authenticatie is ingeschakeld
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-sm text-green-600 dark:text-green-400 font-medium">Ingeschakeld</span>
+                                </div>
+                            </div>
+                            <Button
+                                variant="destructive"
+                                onClick={() => setShowDisableDialog(true)}
+                                className="w-full sm:w-auto"
+                            >
+                                2FA uitschakelen
+                            </Button>
+                            {isReauthing && (
+                                <p className="text-sm text-muted-foreground">
+                                    Bezig met opnieuw aanmelden...
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        // 2FA disabled - show enable button
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="two-factor">Twee-factor authenticatie</Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        Voeg een extra beveiligingslaag toe aan uw account
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-sm text-muted-foreground">Uitgeschakeld</span>
+                                </div>
+                            </div>
+                            <Button
+                                onClick={() => setShowSetupDialog(true)}
+                                className="w-full sm:w-auto"
+                            >
+                                <Shield className="size-4 mr-2" />
+                                2FA inschakelen
+                            </Button>
+                        </div>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                        2FA wordt gevraagd bij opnieuw inloggen op nieuwe of niet-vertrouwde apparaten. Met
+                        “vertrouw dit apparaat” blijft dit apparaat 30 dagen vertrouwd.
+                    </p>
                     <Separator />
                     <div className="space-y-2">
                         <Label htmlFor="session-timeout">Sessie timeout (minuten)</Label>
@@ -289,6 +513,110 @@ export default function Settings() {
                             Na hoeveel minuten van inactiviteit wordt u automatisch uitgelogd (5-480 minuten)
                         </p>
                     </div>
+                </CardContent>
+            </Card>
+
+            {/* Actieve sessies */}
+            <Card>
+                <CardHeader>
+                    <div className="flex items-center gap-2">
+                        <Shield className="size-5" />
+                        <CardTitle>Actieve sessies</CardTitle>
+                    </div>
+                    <CardDescription>
+                        Beheer op welke apparaten je ingelogd bent
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="flex justify-end">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleRevokeOtherSessions}
+                            disabled={isRevokingSession === "other"}
+                        >
+                            {isRevokingSession === "other" ? "Bezig..." : "Log uit op andere apparaten"}
+                        </Button>
+                    </div>
+
+                    {isLoadingSessions ? (
+                        <div className="flex items-center justify-center py-6">
+                            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {(() => {
+                                const normalized = sessions.map((sessionItem: any) => ({
+                                    ...sessionItem,
+                                    token: sessionItem?.token || sessionItem?.sessionToken,
+                                }));
+                                const hasCurrent = currentSessionToken
+                                    ? normalized.some((s: any) => s.token === currentSessionToken)
+                                    : false;
+                                const currentSessionFallback = authSession
+                                    ? {
+                                          token: currentSessionToken,
+                                          userAgent: (authSession as any)?.session?.userAgent || "Huidige sessie",
+                                          ipAddress: (authSession as any)?.session?.ipAddress,
+                                          createdAt: (authSession as any)?.session?.createdAt,
+                                          isCurrent: true,
+                                      }
+                                    : null;
+                                const merged = hasCurrent || !currentSessionFallback
+                                    ? normalized
+                                    : [currentSessionFallback, ...normalized];
+
+                                if (merged.length === 0) {
+                                    return (
+                                        <p className="text-sm text-muted-foreground">
+                                            Geen actieve sessies gevonden.
+                                        </p>
+                                    );
+                                }
+
+                                return merged.map((sessionItem: any) => {
+                                    const token = sessionItem?.token;
+                                    const isCurrent = sessionItem?.isCurrent || (token && token === currentSessionToken);
+                                    return (
+                                        <div
+                                            key={token || sessionItem?.id || (isCurrent ? "current-session" : undefined)}
+                                            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border rounded-lg p-3"
+                                        >
+                                            <div className="space-y-1">
+                                                <p className="text-sm font-medium">
+                                                    {sessionItem?.userAgent || "Onbekend apparaat"}{" "}
+                                                    {isCurrent && (
+                                                        <span className="text-xs text-green-600 dark:text-green-400">
+                                                            (Huidige sessie)
+                                                        </span>
+                                                    )}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    IP: {sessionItem?.ipAddress || "Onbekend"}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Aangemaakt:{" "}
+                                                    {sessionItem?.createdAt
+                                                        ? new Date(sessionItem.createdAt).toLocaleString()
+                                                        : "Onbekend"}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => token && handleRevokeSession(token)}
+                                                    disabled={!token || isCurrent || isRevokingSession === token}
+                                                >
+                                                    {isRevokingSession === token ? "Bezig..." : "Verwijderen"}
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    );
+                                });
+                            })()}
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -319,6 +647,56 @@ export default function Settings() {
                     </Button>
                 </div>
             </div>
+
+            {/* 2FA Setup Dialog */}
+            <TwoFactorSetup
+                open={showSetupDialog}
+                onOpenChange={setShowSetupDialog}
+                onSuccess={handleTwoFactorSuccess}
+            />
+
+            {/* Disable 2FA Dialog */}
+            <AlertDialog open={showDisableDialog} onOpenChange={setShowDisableDialog}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>2FA uitschakelen</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Weet u zeker dat u twee-factor authenticatie wilt uitschakelen? 
+                            Dit vermindert de beveiliging van uw account. U moet uw wachtwoord bevestigen om door te gaan.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="disable-password">Bevestig uw wachtwoord</Label>
+                            <Input
+                                id="disable-password"
+                                type="password"
+                                value={disablePassword}
+                                onChange={(e) => setDisablePassword(e.target.value)}
+                                placeholder="Voer uw wachtwoord in"
+                                disabled={isDisabling}
+                            />
+                        </div>
+                    </div>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isDisabling}>Annuleren</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDisableTwoFactor}
+                            disabled={isDisabling || !disablePassword}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                            {isDisabling ? (
+                                <>
+                                    <Loader2 className="size-4 animate-spin mr-2" />
+                                    Uitschakelen...
+                                </>
+                            ) : (
+                                "2FA uitschakelen"
+                            )}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

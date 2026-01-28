@@ -22,10 +22,28 @@ import { authClient } from "@/lib/auth-client"
 import { useState } from "react";
 import { redirect } from "next/navigation";
 import { Loader } from "lucide-react";
-import { BetterAuthError } from "better-auth";
-
-const sendErrorMessage = (error: BetterAuthError, setErrorMessage: (message: string | null) => void) => {
-  const message = error.message;
+const sendErrorMessage = (error: any, setErrorMessage: (message: string | null) => void) => {
+  // Better Auth errors can have different structures
+  // Try to extract the message from various possible properties
+  let message = "Er is een fout opgetreden bij het inloggen";
+  
+  if (error) {
+    // Better Auth error structure: { message, status, statusText }
+    if (typeof error.message === "string") {
+      message = error.message;
+    } else if (error.error && typeof error.error === "string") {
+      message = error.error;
+    } else if (error.error?.message && typeof error.error.message === "string") {
+      message = error.error.message;
+    } else if (error.data?.message && typeof error.data.message === "string") {
+      message = error.data.message;
+    } else if (error.data?.error && typeof error.data.error === "string") {
+      message = error.data.error;
+    } else if (typeof error === "string") {
+      message = error;
+    }
+  }
+  
   setErrorMessage(message);
 }
 
@@ -54,20 +72,24 @@ export function LoginForm({
     event.preventDefault();
     setErrorMessage(null);
     setIsLoading("email");
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: emailInput,
       password: passwordInput,
       callbackURL,
     })
     setIsLoading(false);
 
-    if (error?.status !== 200) {
-      sendErrorMessage(error as unknown as BetterAuthError, setErrorMessage);
+    if (error) {
+      sendErrorMessage(error, setErrorMessage);
+      return;
     }
 
-    if (error?.status === 200) {
-      redirect(callbackURL);
+    if (data?.twoFactorRedirect) {
+      setErrorMessage("2FA verificatie vereist. Voltooi eerst de verificatie.");
+      return;
     }
+
+    redirect(callbackURL);
   }
 
   const [emailInput, setEmailInput] = useState(email || "");
