@@ -28,15 +28,15 @@ export default function RootLayout({
       <body
         className={`${poppins.className} antialiased`}
       >
-        <ThemeProvider
+        {/* <ThemeProvider
           attribute="class"
           defaultTheme="light"
-          enableSystem
+          
           disableTransitionOnChange
-        >
+        > */}
           {children}
           <Toaster />
-        </ThemeProvider>
+        {/* </ThemeProvider> */}
       </body>
     </html>
   );

@@ -1,1 +1,0 @@
-ALTER TABLE `projects` ADD `active` integer DEFAULT false NOT NULL;

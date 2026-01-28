@@ -6,6 +6,7 @@ import { Loader, Pencil } from "lucide-react";
 import SignOutBtn from "../sign-out-btn";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -137,56 +138,58 @@ export default function ProfileCard() {
     }
 
     return user ? (
-        <div className="w-full bg-[var(--dashboard-card)] shadow-md rounded-lg border-[var(--dashboard-card-border)] p-4 space-y-4">
-            <div className="space-y-2">
-                <div className="flex items-center gap-4 relative bg-white w-fit rounded-full">
-                    <Image src={user.image || "/avatar-default.svg"} alt="Profile" width={75} height={75} className="rounded-full" />
-                    <>
-                        <input 
-                            ref={fileInputRef}
-                            type="file" 
-                            accept="image/*"
-                            className="hidden" 
-                            onChange={handleImageChange}
-                            disabled={isUploading}
-                        />
-                        <motion.button 
-                            whileHover={{ scale: 1.15 }} 
-                            whileTap={{ scale: 0.85 }} 
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={isUploading}
-                            className="absolute cursor-pointer bottom-0 right-0 bg-primary rounded-full p-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {isUploading ? <Loader className="size-3 text-white animate-spin" /> : <Pencil className="size-3 text-white" />}
-                        </motion.button>
-                    </>
-                </div>
-                {isUploading && (
-                    <div className="w-full max-w-[75px] space-y-1">
-                        <Progress value={uploadProgress} className="h-2" />
-                        <p className="text-xs text-muted-foreground text-center">{uploadProgress}%</p>
+        <Card className="w-full">
+            <CardContent className="p-4 space-y-4">
+                <div className="space-y-2">
+                    <div className="flex items-center gap-4 relative bg-white w-fit rounded-full">
+                        <Image src={user.image || "/avatar-default.svg"} alt="Profile" width={75} height={75} className="rounded-full" />
+                        <>
+                            <input 
+                                ref={fileInputRef}
+                                type="file" 
+                                accept="image/*"
+                                className="hidden" 
+                                onChange={handleImageChange}
+                                disabled={isUploading}
+                            />
+                            <motion.button 
+                                whileHover={{ scale: 1.15 }} 
+                                whileTap={{ scale: 0.85 }} 
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={isUploading}
+                                className="absolute cursor-pointer bottom-0 right-0 bg-primary rounded-full p-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {isUploading ? <Loader className="size-3 text-white animate-spin" /> : <Pencil className="size-3 text-white" />}
+                            </motion.button>
+                        </>
                     </div>
-                )}
-            </div>
-            <div className="space-y-1">
-                <h2 className="text-2xl font-semibold">{user.name}</h2>
-                <p className="text-sm text-muted-foreground">{user.email}</p>
-            </div>
-            <div className="">
-                <h4 className="text-sm font-medium">Email verificatie</h4>
-                {
-                    user.emailVerified ? (
-                        <p className="text-sm text-muted-foreground">Email geverifieerd</p>
-                    ) : (
-                        <Button onClick={sendVerificationEmail}>Verifieer je email</Button>
-                    )
-                }
-            </div>
-            <div className="flex flex-col gap-2">
-                <h4 className="text-sm font-medium">Wachtwoord herstellen</h4>
-                <Button className="cursor-pointer w-fit"  onClick={sendForgotPasswordEmail}>Wachtwoord vergeten</Button>
-            </div>
-            <SignOutBtn />
-        </div>
+                    {isUploading && (
+                        <div className="w-full max-w-[75px] space-y-1">
+                            <Progress value={uploadProgress} className="h-2" />
+                            <p className="text-xs text-muted-foreground text-center">{uploadProgress}%</p>
+                        </div>
+                    )}
+                </div>
+                <div className="space-y-1">
+                    <h2 className="text-2xl font-semibold">{user.name}</h2>
+                    <p className="text-sm text-muted-foreground">{user.email}</p>
+                </div>
+                <div className="">
+                    <h4 className="text-sm font-medium">Email verificatie</h4>
+                    {
+                        user.emailVerified ? (
+                            <p className="text-sm text-muted-foreground">Email geverifieerd</p>
+                        ) : (
+                            <Button onClick={sendVerificationEmail}>Verifieer je email</Button>
+                        )
+                    }
+                </div>
+                <div className="flex flex-col gap-2">
+                    <h4 className="text-sm font-medium">Wachtwoord herstellen</h4>
+                    <Button className="cursor-pointer w-fit"  onClick={sendForgotPasswordEmail}>Wachtwoord vergeten</Button>
+                </div>
+                <SignOutBtn />
+            </CardContent>
+        </Card>
     ) : <Loader className="size-4 animate-spin" />;
 }

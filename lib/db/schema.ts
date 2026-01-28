@@ -1,38 +1,39 @@
 import { relations, sql } from "drizzle-orm";
-import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { pgTable, text, integer, boolean, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 export type Role = "user" | "admin" | "developer";
 
-export const user = sqliteTable("user", {
+export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   role: text("role").notNull().default("user"),
-  emailVerified: integer("email_verified", { mode: "boolean" })
+  emailVerified: boolean("email_verified")
     .default(false)
     .notNull(),
   image: text("image"),
   stripeCustomerId: text("stripe_customer_id"),
   maxProjects: integer("max_projects").default(2).notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+  createdAt: timestamp("created_at")
+    .defaultNow()
     .notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
 });
 
-export const session = sqliteTable(
+export const session = pgTable(
   "session",
   {
     id: text("id").primaryKey(),
-    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
     token: text("token").notNull().unique(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
     ipAddress: text("ip_address"),
@@ -44,7 +45,7 @@ export const session = sqliteTable(
   (table) => [index("session_userId_idx").on(table.userId)],
 );
 
-export const account = sqliteTable(
+export const account = pgTable(
   "account",
   {
     id: text("id").primaryKey(),
@@ -56,65 +57,63 @@ export const account = sqliteTable(
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
     idToken: text("id_token"),
-    accessTokenExpiresAt: integer("access_token_expires_at", {
-      mode: "timestamp_ms",
-    }),
-    refreshTokenExpiresAt: integer("refresh_token_expires_at", {
-      mode: "timestamp_ms",
-    }),
+    accessTokenExpiresAt: timestamp("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
     scope: text("scope"),
     password: text("password"),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
   (table) => [index("account_userId_idx").on(table.userId)],
 );
 
-export const verification = sqliteTable(
+export const verification = pgTable(
   "verification",
   {
     id: text("id").primaryKey(),
     identifier: text("identifier").notNull(),
     value: text("value").notNull(),
-    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-export const projects = sqliteTable("projects", {
+export const projects = pgTable("projects", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   ownerId: text("owner_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  active: integer("active", { mode: "boolean" })
+  active: boolean("active")
     .default(false)
     .notNull(),
   aiCredits: integer("ai_credits").default(100).notNull(),
-  submitted: integer("submitted", { mode: "boolean" })
+  submitted: boolean("submitted")
     .default(false)
     .notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+  createdAt: timestamp("created_at")
+    .defaultNow()
     .notNull(),
   storedDesign: text("stored_designs").default("[]"),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
 });
 
-export const projectPages = sqliteTable(
+export const projectPages = pgTable(
   "project_pages",
   {
     id: text("id").primaryKey(),
@@ -123,13 +122,14 @@ export const projectPages = sqliteTable(
       .references(() => projects.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     slug: text("slug").notNull(),
-    isHome: integer("is_home", { mode: "boolean" }).default(false).notNull(),
+    isHome: boolean("is_home").default(false).notNull(),
     // Puck data JSON
     data: text("data").notNull().default('{"content":[],"root":{}}'),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
@@ -139,7 +139,7 @@ export const projectPages = sqliteTable(
   ],
 );
 
-export const projectInvites = sqliteTable(
+export const projectInvites = pgTable(
   "project_invites",
   {
     id: text("id").primaryKey(),
@@ -152,11 +152,11 @@ export const projectInvites = sqliteTable(
       .notNull()
       .default("pending"),
     token: text("token").notNull().unique(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
-    acceptedAt: integer("accepted_at", { mode: "timestamp_ms" }),
-    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    acceptedAt: timestamp("accepted_at"),
+    expiresAt: timestamp("expires_at").notNull(),
   },
   (table) => [
     index("project_invites_projectId_idx").on(table.projectId),
@@ -165,7 +165,7 @@ export const projectInvites = sqliteTable(
   ],
 );
 
-export const projectCollaborators = sqliteTable(
+export const projectCollaborators = pgTable(
   "project_collaborators",
   {
     id: text("id").primaryKey(),
@@ -174,8 +174,8 @@ export const projectCollaborators = sqliteTable(
       .references(() => projects.id, { onDelete: "cascade" }),
     userEmail: text("user_email").notNull(),
     addedBy: text("added_by").notNull(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
   },
   (table) => [
@@ -184,7 +184,7 @@ export const projectCollaborators = sqliteTable(
   ],
 );
 
-export const projectDescriptions = sqliteTable(
+export const projectDescriptions = pgTable(
   "project_descriptions",
   {
     id: text("id").primaryKey(),
@@ -193,11 +193,11 @@ export const projectDescriptions = sqliteTable(
       .references(() => projects.id, { onDelete: "cascade" }),
     description: text("description"), // Omschrijving tekst
     files: text("files").default("[]"), // JSON array van file objects [{url, name, size}]
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
@@ -206,7 +206,7 @@ export const projectDescriptions = sqliteTable(
   ],
 );
 
-export const promptLogs = sqliteTable(
+export const promptLogs = pgTable(
   "prompt_logs",
   {
     id: text("id").primaryKey(),
@@ -220,8 +220,8 @@ export const promptLogs = sqliteTable(
     inputTokens: integer("input_tokens").notNull(),
     outputTokens: integer("output_tokens").notNull(),
     creditsUsed: integer("credits_used").notNull(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
   },
   (table) => [
@@ -231,7 +231,7 @@ export const promptLogs = sqliteTable(
   ],
 );
 
-export const submissionLogs = sqliteTable(
+export const submissionLogs = pgTable(
   "submission_logs",
   {
     id: text("id").primaryKey(),
@@ -243,8 +243,8 @@ export const submissionLogs = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     action: text("action", { enum: ["submitted", "withdrawn"] })
       .notNull(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
   },
   (table) => [
@@ -254,7 +254,7 @@ export const submissionLogs = sqliteTable(
   ],
 );
 
-export const userSettings = sqliteTable(
+export const userSettings = pgTable(
   "user_settings",
   {
     id: text("id").primaryKey(),
@@ -263,24 +263,24 @@ export const userSettings = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" })
       .unique(),
     language: text("language").default("nl").notNull(),
-    emailNotifications: integer("email_notifications", { mode: "boolean" })
+    emailNotifications: boolean("email_notifications")
       .default(true)
       .notNull(),
-    projectUpdates: integer("project_updates", { mode: "boolean" })
+    projectUpdates: boolean("project_updates")
       .default(true)
       .notNull(),
-    marketingEmails: integer("marketing_emails", { mode: "boolean" })
+    marketingEmails: boolean("marketing_emails")
       .default(false)
       .notNull(),
-    twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" })
+    twoFactorEnabled: boolean("two_factor_enabled")
       .default(false)
       .notNull(),
     sessionTimeout: integer("session_timeout").default(30).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    createdAt: timestamp("created_at")
+      .defaultNow()
       .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
@@ -363,21 +363,21 @@ export const userSettingsRelations = relations(userSettings, ({ one }) => ({
   }),
 }));
 
-export const newsletterSubscribers = sqliteTable("newsletter_subscribers", {
+export const newsletterSubscribers = pgTable("newsletter_subscribers", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name"),
-  subscribed: integer("subscribed", { mode: "boolean" }).default(true).notNull(),
-  subscribedAt: integer("subscribed_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+  subscribed: boolean("subscribed").default(true).notNull(),
+  subscribedAt: timestamp("subscribed_at")
+    .defaultNow()
     .notNull(),
-  lastEmailSent: integer("last_email_sent", { mode: "timestamp_ms" }),
-  unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp_ms" }),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+  lastEmailSent: timestamp("last_email_sent"),
+  unsubscribedAt: timestamp("unsubscribed_at"),
+  createdAt: timestamp("created_at")
+    .defaultNow()
     .notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
 }, (table) => [

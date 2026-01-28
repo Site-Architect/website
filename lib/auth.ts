@@ -6,15 +6,16 @@ import { EmailTemplate } from "@/components/email-template/verify";
 import { ResetPasswordTemplate } from "@/components/email-template/reset-password";
 import { OTPTemplate } from "@/components/email-template/otp";
 import * as schema from '@/lib/db/schema'
-import { emailOTP } from "better-auth/plugins"
+import { emailOTP, twoFactor } from "better-auth/plugins"
 import stripe from "./stripe";
 import { user as userTable, userSettings } from "./db/schema";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 
 export const auth = betterAuth({
+    appName: "Site Architect", // Gebruikt als TOTP issuer
     database: drizzleAdapter(db, {
-        provider: "sqlite",
+        provider: "pg",
         schema: schema,
     }),
     experimental: {
