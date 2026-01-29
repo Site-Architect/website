@@ -57,6 +57,12 @@ export const auth = betterAuth({
                 required: false,
                 input: false
             },
+            twoFactorEnabled: {
+                type: "boolean",
+                required: false,
+                defaultValue: false,
+                input: false
+            },
         },
     },
     plugins: [
