@@ -271,6 +271,65 @@ export const submissionLogs = pgTable(
   ],
 );
 
+export const projectPhases = pgTable(
+  "project_phases",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"), // Rich text stored as HTML or JSON
+    progress: integer("progress").default(0).notNull(), // 0-100
+    status: text("status", { enum: ["active", "completed"] })
+      .notNull()
+      .default("active"),
+    order: integer("order").notNull(), // For drag-and-drop ordering
+    createdAt: timestamp("created_at")
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("project_phases_projectId_idx").on(table.projectId),
+    index("project_phases_order_idx").on(table.order),
+  ],
+);
+
+export const phaseChangeLogs = pgTable(
+  "phase_change_logs",
+  {
+    id: text("id").primaryKey(),
+    phaseId: text("phase_id")
+      .notNull()
+      .references(() => projectPhases.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    changeType: text("change_type", {
+      enum: ["created", "updated", "completed", "reactivated", "deleted"],
+    }).notNull(),
+    changedBy: text("changed_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    previousProgress: integer("previous_progress"),
+    newProgress: integer("new_progress"),
+    previousStatus: text("previous_status"),
+    newStatus: text("new_status"),
+    createdAt: timestamp("created_at")
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("phase_change_logs_phaseId_idx").on(table.phaseId),
+    index("phase_change_logs_projectId_idx").on(table.projectId),
+    index("phase_change_logs_createdAt_idx").on(table.createdAt),
+  ],
+);
+
 export const userSettings = pgTable(
   "user_settings",
   {
@@ -320,6 +379,7 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   collaborators: many(projectCollaborators),
   description: one(projectDescriptions),
   submissionLogs: many(submissionLogs),
+  phases: many(projectPhases),
 }));
 
 export const submissionLogsRelations = relations(submissionLogs, ({ one }) => ({
@@ -401,3 +461,26 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
   index("newsletter_email_idx").on(table.email),
   index("newsletter_subscribed_idx").on(table.subscribed),
 ]);
+
+export const projectPhasesRelations = relations(projectPhases, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [projectPhases.projectId],
+    references: [projects.id],
+  }),
+  changeLogs: many(phaseChangeLogs),
+}));
+
+export const phaseChangeLogsRelations = relations(phaseChangeLogs, ({ one }) => ({
+  phase: one(projectPhases, {
+    fields: [phaseChangeLogs.phaseId],
+    references: [projectPhases.id],
+  }),
+  project: one(projects, {
+    fields: [phaseChangeLogs.projectId],
+    references: [projects.id],
+  }),
+  changedByUser: one(user, {
+    fields: [phaseChangeLogs.changedBy],
+    references: [user.id],
+  }),
+}));

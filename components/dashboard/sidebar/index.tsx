@@ -36,17 +36,31 @@ export function DashboardSidebar({children, role}: { children: React.ReactNode, 
         // Extract project ID from pathname
         const projectIdMatch = pathname.match(/\/klant-portaal\/project\/([^/]+)/);
         const projectId = projectIdMatch ? projectIdMatch[1] : "";
-        
-        console.log(projectId);
 
         // Map project links with dynamic project ID
-        const projectLinks = linksList["project"].map(link => ({
+        let projectLinks = linksList["project"].map(link => ({
           ...link,
           href: `/klant-portaal/project/${projectId}` + link.href,
         }));
-        
+
         setLinks(projectLinks);
         setType("project");
+
+        if (projectId) {
+          let cancelled = false;
+          fetch(`/api/project/${projectId}/active`, { credentials: "include" })
+            .then(res => res.ok ? res.json() : { active: false })
+            .then((data: { active?: boolean }) => {
+              if (cancelled) return;
+              const active = data?.active ?? false;
+              const filtered = active ? projectLinks : projectLinks.filter(link => !link.href.endsWith("/status"));
+              setLinks(filtered);
+            })
+            .catch(() => {
+              if (!cancelled) setLinks(projectLinks.filter(link => !link.href.endsWith("/status")));
+            });
+          return () => { cancelled = true; };
+        }
       } else {
         setType("user");
         if (role === "user") {

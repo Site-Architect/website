@@ -19,12 +19,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-export default function ProjectPageHeaderRequest({ 
-    projectId, 
-    submitted 
-}: { 
-    projectId: string; 
+export default function ProjectPageHeaderRequest({
+    projectId,
+    submitted,
+    active,
+}: {
+    projectId: string;
     submitted: boolean;
+    active: boolean;
 }) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isWithdrawing, setIsWithdrawing] = useState(false);
@@ -72,9 +74,24 @@ export default function ProjectPageHeaderRequest({
         }
     };
 
+    if (active) {
+        return (
+            <div className="flex flex-wrap items-center gap-2">
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="flex items-center gap-2 px-4 py-2 bg-green-500/10 text-green-600 rounded-lg text-sm font-medium border border-green-500/20"
+                >
+                    <Check className="size-4" />
+                    <span>Actief</span>
+                </motion.div>
+            </div>
+        );
+    }
+
     if (submitted) {
         return (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -129,13 +146,14 @@ export default function ProjectPageHeaderRequest({
     }
 
     return (
-        <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="flex cursor-pointer items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-        >
+        <div className="flex flex-wrap items-center gap-2">
+            <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className="flex cursor-pointer items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            >
             {isSubmitting ? (
                 <>
                     <Loader2 className="size-4 animate-spin" />
@@ -147,6 +165,7 @@ export default function ProjectPageHeaderRequest({
                     <span>Indienen</span>
                 </>
             )}
-        </motion.button>
+            </motion.button>
+        </div>
     );
 }

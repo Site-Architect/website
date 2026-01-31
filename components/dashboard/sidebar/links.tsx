@@ -1,6 +1,6 @@
 import { IconDashboard, IconSettings, IconUser } from "@tabler/icons-react";
 import { DashboardSidebarType, Links } from ".";
-import { FileArchive, FileText, Users, Receipt, UserCog, Palette } from "lucide-react";
+import { FileArchive, FileText, Users, Receipt, UserCog, Palette, Activity } from "lucide-react";
 
 type LinksList = Record<DashboardSidebarType, Links[]>;
 
@@ -49,6 +49,11 @@ export const linksList: LinksList = {
             label: "Project Manager",
             href: "",
             icon: <UserCog />,
+        },
+        {
+            label: "Status",
+            href: "/status",
+            icon: <Activity />,
         },
         {
             label: "Website Designer",

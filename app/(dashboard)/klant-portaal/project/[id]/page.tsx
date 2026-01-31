@@ -10,7 +10,11 @@ export default async function ProjectPage({ params }: { params: { id: string } }
 
     return (
         <div className="space-y-4">
-            <ProjectPageHeader id={id} submitted={project?.submitted ?? false} />
+            <ProjectPageHeader
+                id={id}
+                submitted={project?.submitted ?? false}
+                active={project?.active ?? false}
+            />
             <BeforeStart id={id} />
         </div>
     )
