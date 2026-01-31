@@ -5,52 +5,59 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { sendSupportMessage } from "@/app/actions/support";
+import { useStreamGroup } from "@motiadev/stream-client-react";
+import { SupportChatMessage } from "./support-chat-message";
+import { authClient } from "@/lib/auth-client";
+import { User } from "better-auth";
 
 export interface Message {
   id: string;
-  role: "user" | "support";
-  content: string;
-  createdAt?: Date;
+  isAdmin: boolean;
+  isRead: boolean;
+  message: string;
+  projectId: string;
+  senderImage: string;
+  senderName: string;
+  timestamp: string;
+  userId: string;
 }
 
 export default function SupportChat({ projectId }: { projectId: string }) {
-  const [messages, setMessages] = useState<Message[]>([]);
+
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { data: session } = authClient.useSession();
+
+  const user = session?.user as User;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const { data: messages } = useStreamGroup<Message>({
+    groupId: projectId,
+    streamName: "chatMessage",
+  });
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
 
   const handleSend = async () => {
     const content = input.trim();
     if (!content || isSending) return;
 
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      role: "user",
-      content,
-      createdAt: new Date(),
-    };
 
-    setMessages((prev) => [...prev, newMessage]);
     setInput("");
     setIsTyping(false);
     setIsSending(true);
-
-    const result = await sendSupportMessage(projectId, content);
+    await sendSupportMessage(projectId, content);
     setIsSending(false);
-
-    console.log(result);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -72,26 +79,23 @@ export default function SupportChat({ projectId }: { projectId: string }) {
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden p-0">
         <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={cn(
-                "flex",
-                message.role === "user" ? "justify-end" : "justify-start"
-              )}
-            >
-              <div
-                className={cn(
-                  "max-w-[80%] rounded-lg px-4 py-2.5 text-sm leading-relaxed shadow-sm",
-                  message.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground"
-                )}
-              >
-                {message.content}
-              </div>
-            </div>
-          ))}
+          {messages.map((message) => {
+
+            if (!user || !user?.id) {
+              return null;
+            }
+
+            return (
+              <SupportChatMessage
+                key={message.id}
+                senderName={message.senderName}
+                senderImage={message.senderImage}
+                message={message.message}
+                timestamp={message.timestamp}
+                isRead={message.isRead}
+                variant={(message.userId === user.id) ? "outgoing" : "incoming"}
+              />
+          )})}
           <div ref={messagesEndRef} />
         </div>
 

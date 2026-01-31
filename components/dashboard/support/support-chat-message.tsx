@@ -1,0 +1,91 @@
+"use client";
+
+import Image from "next/image";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface SupportChatMessageProps {
+  senderName: string;
+  senderImage: string;
+  message: string;
+  timestamp: string;
+  isRead: boolean;
+  variant: "incoming" | "outgoing";
+}
+
+function formatTimestamp(timestamp: string): string {
+  try {
+    return new Date(timestamp).toLocaleString("nl-NL", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  } catch {
+    return timestamp;
+  }
+}
+
+export function SupportChatMessage({
+  senderName,
+  senderImage,
+  message,
+  timestamp,
+  isRead,
+  variant,
+}: SupportChatMessageProps) {
+  const avatarSrc =
+    senderImage ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(senderName)}&background=random`;
+
+  const isOutgoing = variant === "outgoing";
+
+  return (
+    <div
+      className={cn(
+        "flex gap-3",
+        isOutgoing ? "flex-row-reverse" : "flex-row"
+      )}
+    >
+      <div className="shrink-0">
+        <Image
+          src={avatarSrc}
+          alt={senderName}
+          width={40}
+          height={40}
+          className="rounded-full border border-border object-cover"
+        />
+      </div>
+      <div
+        className={cn(
+          "flex max-w-[85%] flex-col gap-0.5",
+          isOutgoing ? "items-end" : "items-start"
+        )}
+      >
+        <span className="text-xs text-muted-foreground">{senderName}</span>
+        <div
+          className={cn(
+            "rounded-2xl border px-4 py-2.5 text-sm leading-relaxed shadow-sm",
+            isOutgoing
+              ? "rounded-br-md border-primary/30 bg-primary text-primary-foreground"
+              : "rounded-bl-md border-border bg-white text-gray-900 dark:bg-white dark:text-gray-900"
+          )}
+        >
+          {message}
+        </div>
+        <div
+          className={cn(
+            "flex items-center gap-1.5 text-xs text-muted-foreground",
+            isOutgoing ? "flex-row-reverse" : "flex-row"
+          )}
+        >
+          <span>{formatTimestamp(timestamp)}</span>
+          {isOutgoing && (
+            <span className="flex items-center" aria-label={isRead ? "Gelezen" : "Verzonden"}>
+              <Check className="size-3.5" strokeWidth={2.5} />
+              {isRead && <Check className="-ml-2.5 size-3.5" strokeWidth={2.5} />}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

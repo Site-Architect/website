@@ -44,5 +44,24 @@ export async function sendSupportMessage(projectId: string, content: string) {
     }
   }
 
-  return { success: true };
+  console.log(projectId, session.user.id, content);
+
+  const sendMessage = await fetch("https://backend-production-8931.up.railway.app/send-message", {
+    method: "POST",
+    body: JSON.stringify({
+      projectId,
+      userId: session.user.id,
+      message: content,
+    }),
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  const data = await sendMessage.json();
+  if (!sendMessage.ok) {
+    return { success: false, error: data.error };
+  }
+
+  return { success: true, message: data.message };
 }

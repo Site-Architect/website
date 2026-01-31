@@ -12,6 +12,7 @@ import Title from "@/components/dashboard/title";
 import { AlertCircle } from "lucide-react";
 import type { Role } from "@/lib/db/schema";
 import SupportChat from "@/components/dashboard/support/support-chat";
+import StreamProvider from "@/components/dashboard/support/stream-provider";
 
 export default async function SupportPage({
   params,
@@ -89,13 +90,35 @@ export default async function SupportPage({
     }
   }
 
+  const revalidateChats = async () => {
+    const response = await fetch(`http://localhost:3001/get-message/${project.id}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      next: {
+        revalidate: 3600,
+      },
+    });
+    if (!response.ok) {
+      return { success: false, error: "Failed to revalidate chats" };
+    }
+    const data = await response.json();
+    console.log(data);
+    return { success: true, message: "Chats revalidated" };
+  }
+
+  await revalidateChats();
+
   return (
     <div className="space-y-6">
       <Title
         title="Support"
         description="Chat met support voor dit project"
       />
-      <SupportChat projectId={id} />
+      <StreamProvider>
+        <SupportChat projectId={project.id} />
+      </StreamProvider>
     </div>
   );
 }
