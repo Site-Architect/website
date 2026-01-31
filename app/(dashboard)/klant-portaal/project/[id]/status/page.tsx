@@ -130,7 +130,13 @@ export default async function ProjectStatusPage({
 
   const phases = result.phases ?? [];
   const activePhases = phases.filter((p) => p.status === "active");
-  const completedPhases = phases.filter((p) => p.status === "completed");
+  const completedPhases = [...phases]
+    .filter((p) => p.status === "completed")
+    .sort(
+      (a, b) =>
+        new Date(b.completedAt ?? b.updatedAt).getTime() -
+        new Date(a.completedAt ?? a.updatedAt).getTime()
+    );
 
   const activePhasesSorted = [...activePhases].sort((a, b) => a.order - b.order);
   const maxProgress = activePhasesSorted.length
@@ -241,9 +247,20 @@ export default async function ProjectStatusPage({
               </Card>
             ) : (
               <div className="space-y-4">
-                {completedPhases
-                  .sort((a, b) => a.order - b.order)
-                  .map((phase) => (
+                {completedPhases.map((phase) => {
+                  const completedDate = phase.completedAt ?? phase.updatedAt;
+                  const d = completedDate ? new Date(completedDate) : null;
+                  const completedDateLabel = d
+                    ? `${d.toLocaleDateString("nl-NL", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })} om ${d.toLocaleTimeString("nl-NL", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`
+                    : null;
+                  return (
                     <Card
                       key={phase.id}
                       className="opacity-90 bg-muted/30 border-green-200 dark:border-green-900/50"
@@ -257,6 +274,11 @@ export default async function ProjectStatusPage({
                             <CheckCircle2 className="size-3" />
                             Voltooid
                           </Badge>
+                          {completedDateLabel && (
+                            <span className="text-muted-foreground text-sm">
+                              Voltooid op {completedDateLabel}
+                            </span>
+                          )}
                         </div>
                         <CardTitle>{phase.name}</CardTitle>
                         {phase.description && (
@@ -271,7 +293,8 @@ export default async function ProjectStatusPage({
                         <p className="text-sm text-muted-foreground">100%</p>
                       </CardContent>
                     </Card>
-                  ))}
+                  );
+                })}
               </div>
             )}
           </section>

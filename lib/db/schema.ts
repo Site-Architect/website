@@ -285,6 +285,7 @@ export const projectPhases = pgTable(
       .notNull()
       .default("active"),
     order: integer("order").notNull(), // For drag-and-drop ordering
+    completedAt: timestamp("completed_at"), // Set only when status becomes "completed"
     createdAt: timestamp("created_at")
       .defaultNow()
       .notNull(),

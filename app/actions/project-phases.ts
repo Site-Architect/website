@@ -12,6 +12,7 @@ import {
   projectCollaborators,
 } from "@/lib/db/schema";
 import type { Role } from "@/lib/db/schema";
+import { sendPhaseCompletedEmails } from "@/lib/phase-completed-email";
 
 type PhaseStatus = "active" | "completed";
 type ChangeType = "created" | "updated" | "completed" | "reactivated" | "deleted";
@@ -188,6 +189,77 @@ export async function createPhase(
   }
 }
 
+export async function createPhasesBulk(projectId: string, names: string[]) {
+  const authResult = await requireAdminSession();
+  if (!authResult.success) {
+    return { success: false as const, error: authResult.error, phases: undefined };
+  }
+
+  const trimmedNames = Array.isArray(names)
+    ? names.map((n) => (typeof n === "string" ? n.trim() : "")).filter(Boolean)
+    : [];
+  if (trimmedNames.length === 0) {
+    return { success: false as const, error: "Geef minstens één fasenaam op", phases: undefined };
+  }
+
+  try {
+    const [project] = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.id, projectId))
+      .limit(1);
+
+    if (!project) {
+      return { success: false as const, error: "Project niet gevonden", phases: undefined };
+    }
+
+    const [maxOrderRow] = await db
+      .select({
+        maxOrder: sql<number>`COALESCE(MAX(${projectPhases.order}), -1) + 1`,
+      })
+      .from(projectPhases)
+      .where(eq(projectPhases.projectId, projectId));
+    const baseOrder = maxOrderRow?.maxOrder ?? 0;
+
+    const inserted = await db.transaction(async (tx) => {
+      const rows: typeof projectPhases.$inferInsert[] = trimmedNames.map((name, index) => ({
+        id: crypto.randomUUID(),
+        projectId,
+        name,
+        description: null,
+        progress: 0,
+        status: "active" as const,
+        order: baseOrder + index,
+      }));
+
+      const result = await tx.insert(projectPhases).values(rows).returning();
+
+      for (const phase of result) {
+        await tx.insert(phaseChangeLogs).values({
+          id: crypto.randomUUID(),
+          phaseId: phase.id,
+          projectId,
+          changeType: "created" as ChangeType,
+          changedBy: authResult.userId,
+          newProgress: 0,
+          newStatus: "active",
+        });
+      }
+
+      return result;
+    });
+
+    return { success: true as const, phases: inserted };
+  } catch (error) {
+    console.error("Error creating phases in bulk:", error);
+    return {
+      success: false as const,
+      error: "Kon fases niet aanmaken",
+      phases: undefined,
+    };
+  }
+}
+
 export async function updatePhase(
   phaseId: string,
   data: {
@@ -239,7 +311,14 @@ export async function updatePhase(
     if (data.name !== undefined) updates.name = data.name.trim();
     if (data.description !== undefined) updates.description = data.description;
     if (data.progress !== undefined) updates.progress = clampProgress(data.progress);
-    if (data.status !== undefined) updates.status = data.status;
+    if (data.status !== undefined) {
+      updates.status = data.status;
+      if (data.status === "completed" && existing.status !== "completed") {
+        updates.completedAt = new Date();
+      } else if (data.status === "active") {
+        updates.completedAt = null;
+      }
+    }
 
     if (Object.keys(updates).length === 0) {
       return { success: true, phase: existing };
@@ -272,6 +351,12 @@ export async function updatePhase(
       previousStatus: existing.status,
       newStatus: phase.status,
     });
+
+    if (data.status === "completed" && existing.status !== "completed") {
+      sendPhaseCompletedEmails(existing.projectId, phase.name).catch((err) => {
+        console.error("Phase-completed email failed:", err);
+      });
+    }
 
     return { success: true, phase };
   } catch (error) {
@@ -408,10 +493,11 @@ export async function toggleCompletion(phaseId: string) {
     const newStatus: PhaseStatus =
       existing.status === "completed" ? "active" : "completed";
     const newProgress = newStatus === "completed" ? 100 : existing.progress;
+    const completedAt = newStatus === "completed" ? new Date() : null;
 
     const [phase] = await db
       .update(projectPhases)
-      .set({ status: newStatus, progress: newProgress })
+      .set({ status: newStatus, progress: newProgress, completedAt })
       .where(eq(projectPhases.id, phaseId))
       .returning();
 
@@ -433,6 +519,12 @@ export async function toggleCompletion(phaseId: string) {
       previousStatus: existing.status,
       newStatus: phase.status,
     });
+
+    if (newStatus === "completed") {
+      sendPhaseCompletedEmails(existing.projectId, phase.name).catch((err) => {
+        console.error("Phase-completed email failed:", err);
+      });
+    }
 
     return { success: true, phase };
   } catch (error) {

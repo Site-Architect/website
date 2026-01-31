@@ -19,6 +19,7 @@ import {
   Coins, 
   FileText, 
   Loader2, 
+  ListTodo,
   Save, 
   Sparkles,
   X,
@@ -37,6 +38,7 @@ import {
   XCircle,
   ClipboardList
 } from "lucide-react";
+import PhaseManagementDialog from "./phase-management-dialog";
 import { ImagePreview } from "@/components/dashboard/project-page/before-start/image-preview";
 import { getProjectPagesWithLogs, PageWithLogs } from "@/app/actions/design/logs";
 import { toggleProjectActive, updateProjectCredits, getPageDataAdmin, removeProjectFileAdmin } from "@/app/actions/admin/projects";
@@ -103,6 +105,9 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
   
   // Submission logs state
   const [submissionLogs, setSubmissionLogs] = useState<SubmissionLogEntry[]>([]);
+
+  // Phase management dialog
+  const [phaseDialogOpen, setPhaseDialogOpen] = useState(false);
 
   // Sync local project state
   useEffect(() => {
@@ -292,7 +297,7 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
           </DialogHeader>
 
           {/* Project Controls */}
-          <div className="flex items-center justify-between gap-4 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
             {/* Status Toggle */}
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground">Status:</span>
@@ -361,6 +366,17 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
                 </>
               )}
             </div>
+
+            {/* Fases beheren */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPhaseDialogOpen(true)}
+              className="gap-1.5"
+            >
+              <ListTodo className="size-4" />
+              Fases beheren
+            </Button>
           </div>
         </div>
 
@@ -911,6 +927,12 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
           </div>
         </div>
       )}
+
+      <PhaseManagementDialog
+        projectId={localProject?.id ?? ""}
+        open={phaseDialogOpen}
+        onOpenChange={setPhaseDialogOpen}
+      />
     </Dialog>
   );
 }

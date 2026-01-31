@@ -29,6 +29,13 @@
       "when": 1769616490627,
       "tag": "0003_lucky_white_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1769865101128,
+      "tag": "0004_fat_sharon_carter",
+      "breakpoints": true
     }
   ]
 }
