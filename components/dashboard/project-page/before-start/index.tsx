@@ -14,7 +14,7 @@ export default function BeforeStart({
             </p>
             <div className="space-y-4">
                 <div className="flex items-center gap-6">
-                    <div className="size-10 bg-primary shadow-lg shadow-primary/20 rounded-full flex items-center justify-center text-white text-xl font-semibold">
+                    <div className="size-10 min-w-10 bg-primary shadow-lg shadow-primary/20 rounded-full flex items-center justify-center text-white text-xl font-semibold">
                         1
                     </div>
                     <div>
@@ -25,7 +25,7 @@ export default function BeforeStart({
                     </div>
                 </div>
                 <div className="flex items-center gap-6">
-                    <div className="size-10 bg-primary shadow-lg shadow-primary/20 rounded-full flex items-center justify-center text-white text-xl font-semibold">
+                    <div className="size-10 min-w-10 bg-primary shadow-lg shadow-primary/20 rounded-full flex items-center justify-center text-white text-xl font-semibold">
                         2
                     </div>
                     <div>

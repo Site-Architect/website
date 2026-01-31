@@ -311,8 +311,8 @@ export const config: Config<any, RootProps> = {
       fields: {
         content: { type: "slot" },
         position: { ...PositionField, label: "Positie & Breedte" },
-        padding: { ...SpacingField, label: "Padding" },
-        margin: { ...SpacingField, label: "Marge" },
+        padding: { ...SpacingField, label: "Opvulling" },
+        margin: { ...SpacingField, label: "Ruimte" },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
         border: { ...BorderField, label: "Rand" },
       },
@@ -345,8 +345,8 @@ export const config: Config<any, RootProps> = {
         columns: { ...ColumnsRadioField, label: "Kolommen" },
         gap: { type: "select", label: "Ruimte", options: spacingOptions },
         position: { ...PositionField, label: "Positie & Breedte" },
-        padding: { ...SpacingField, label: "Padding" },
-        margin: { ...SpacingField, label: "Marge" },
+        padding: { ...SpacingField, label: "Opvulling" },
+        margin: { ...SpacingField, label: "Ruimte" },
         alignItems: { type: "select", label: "Verticaal centreren", options: gridAlignOptions },
         justifyItems: { type: "select", label: "Horizontaal centreren", options: gridAlignOptions },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
@@ -412,8 +412,8 @@ export const config: Config<any, RootProps> = {
         gap: { type: "select", label: "Ruimte", options: spacingOptions },
         wrap: { ...BooleanRadioField, label: "Wrap" },
         position: { ...PositionField, label: "Positie & Breedte" },
-        padding: { ...SpacingField, label: "Padding" },
-        margin: { ...SpacingField, label: "Marge" },
+        padding: { ...SpacingField, label: "Opvulling" },
+        margin: { ...SpacingField, label: "Ruimte" },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
         border: { ...BorderField, label: "Rand" },
       },
@@ -453,8 +453,8 @@ export const config: Config<any, RootProps> = {
       fields: {
         content: { type: "slot" },
         position: { ...PositionField, label: "Positie & Breedte" },
-        padding: { ...SpacingField, label: "Padding" },
-        margin: { ...SpacingField, label: "Marge" },
+        padding: { ...SpacingField, label: "Opvulling" },
+        margin: { ...SpacingField, label: "Ruimte" },
         backgroundColor: { ...ColorField, label: "Achtergrondkleur" },
         border: { ...BorderField, label: "Rand" },
         shadow: {
@@ -518,7 +518,7 @@ export const config: Config<any, RootProps> = {
         },
         style: { ...DividerStyleRadioField, label: "Stijl" },
         color: { ...ColorField, label: "Kleur" },
-        margin: { ...SpacingField, label: "Marge" },
+        margin: { ...SpacingField, label: "Ruimte" },
       },
       defaultProps: {
         thickness: "1",
@@ -560,7 +560,7 @@ export const config: Config<any, RootProps> = {
         align: { ...AlignRadioField, label: "Uitlijning" },
         fontWeight: { type: "select", label: "Gewicht", options: fontWeightOptions },
         color: { ...ColorField, label: "Tekstkleur" },
-        margin: { ...SpacingField, label: "Marge" },
+        margin: { ...SpacingField, label: "Ruimte" },
       },
       defaultProps: {
         text: "Koptekst",
@@ -606,7 +606,7 @@ export const config: Config<any, RootProps> = {
             { label: "Los", value: "loose" },
           ],
         },
-        margin: { ...SpacingField, label: "Marge" },
+        margin: { ...SpacingField, label: "Ruimte" },
       },
       defaultProps: {
         content: "Uw tekst hier",
@@ -639,7 +639,7 @@ export const config: Config<any, RootProps> = {
         fontSize: { type: "select", label: "Grootte", options: fontSizeOptions },
         color: { ...ColorField, label: "Tekstkleur" },
         gap: { type: "select", label: "Ruimte", options: spacingOptions },
-        margin: { ...SpacingField, label: "Marge" },
+        margin: { ...SpacingField, label: "Ruimte" },
       },
       defaultProps: {
         items: "Eerste item\nTweede item\nDerde item",
@@ -698,7 +698,7 @@ export const config: Config<any, RootProps> = {
         borderColor: { ...ColorField, label: "Randkleur" },
         size: { ...ButtonSizeRadioField, label: "Grootte" },
         borderRadius: { type: "select", label: "Hoeken", options: borderRadiusOptions },
-        margin: { ...SpacingField, label: "Marge" },
+        margin: { ...SpacingField, label: "Ruimte" },
       },
       defaultProps: {
         label: "Klik hier",
@@ -754,7 +754,7 @@ export const config: Config<any, RootProps> = {
         fontSize: { type: "select", label: "Grootte", options: fontSizeOptions },
         fontWeight: { type: "select", label: "Gewicht", options: fontWeightOptions },
         underline: { ...BooleanRadioField, label: "Onderstreept" },
-        margin: { ...SpacingField, label: "Marge" },
+        margin: { ...SpacingField, label: "Ruimte" },
       },
       defaultProps: {
         text: "Klik hier",
@@ -804,7 +804,7 @@ export const config: Config<any, RootProps> = {
         },
         position: { ...PositionField, label: "Positie & Breedte" },
         border: { ...BorderField, label: "Rand" },
-        margin: { ...SpacingField, label: "Marge" },
+        margin: { ...SpacingField, label: "Ruimte" },
       },
       defaultProps: {
         src: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800",

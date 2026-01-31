@@ -37,7 +37,7 @@ export const SpacingField: CustomField<SpacingValue> = {
     return (
       <div className="flex flex-col gap-2">
         <label className="text-sm font-medium text-gray-700">
-          {field.label || "Spacing"}
+          {field.label || "Afstand"}
         </label>
         <div className="grid grid-cols-4 gap-1">
           <div className="flex flex-col">

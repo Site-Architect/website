@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner";
 import { DesignAction } from "@/lib/ai-design/types";
 import { applySingleAction } from "@/lib/ai-design/apply-actions";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 function stableStringify(value: unknown): string {
   const seen = new WeakSet<object>();
@@ -60,6 +61,19 @@ export default function WebsiteDesigner({
     
     // Track credits in local state so they update in real-time after generation
     const [credits, setCredits] = useState(initialCredits);
+
+    // Waarschuwing tonen als venster wordt verkleind onder 768px
+    const isMobile = useIsMobile();
+    useEffect(() => {
+      if (isMobile) {
+        toast.warning("Website Designer", {
+          description: "Waarschuwing: De Website Designer werkt het beste op grotere schermen.",
+          descriptionClassName: "text-sm text-foreground/80",
+          position: "top-center",
+          duration: 5000,
+        });
+      }
+    }, [isMobile]);
     
     // Callback to update credits after AI generation
     const handleCreditsUpdated = useCallback((newBalance: number, creditsUsed: number) => {

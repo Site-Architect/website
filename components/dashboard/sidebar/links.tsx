@@ -1,6 +1,6 @@
 import { IconDashboard, IconSettings, IconUser } from "@tabler/icons-react";
 import { DashboardSidebarType, Links } from ".";
-import { FileArchive, FileText, Users, Receipt, UserCog, Palette, Activity } from "lucide-react";
+import { FileArchive, FileText, Users, Receipt, UserCog, Palette, Activity, MessageCircle } from "lucide-react";
 
 type LinksList = Record<DashboardSidebarType, Links[]>;
 
@@ -64,6 +64,11 @@ export const linksList: LinksList = {
             label: "Invite Colleagues",
             href: "/invite-colleagues",
             icon: <Users />,
+        },
+        {
+            label: "Support",
+            href: "/support",
+            icon: <MessageCircle />,
         }
     ]
 }

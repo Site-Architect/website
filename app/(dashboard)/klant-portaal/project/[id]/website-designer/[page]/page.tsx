@@ -1,4 +1,4 @@
-import WebsiteDesigner from "@/components/dashboard/website-designer";
+import WebsiteDesignerWrapper from "@/components/dashboard/website-designer/website-designer-wrapper";
 import { db } from "@/lib/db";
 import { projectPages, projects } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -49,8 +49,8 @@ export default async function WebsiteDesignerPage({
     const isAdmin = session?.user?.role === "admin";
 
     return (
-        <WebsiteDesigner 
-            pageName={pageName} 
+        <WebsiteDesignerWrapper
+            pageName={pageName}
             projectId={id}
             pageId={pageData.id}
             pageSlug={page}
