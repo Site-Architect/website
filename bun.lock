@@ -36,6 +36,7 @@
         "postgres": "^3.4.3",
         "radix-ui": "^1.4.3",
         "react": "19.2.3",
+        "isomorphic-dompurify": "^2.35.0",
         "react-dom": "19.2.3",
         "react-qr-code": "^2.0.18",
         "resend": "^6.6.0",
