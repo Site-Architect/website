@@ -84,7 +84,15 @@ export function LoginForm({
       return;
     }
 
-    // If login successful, redirect (Better Auth handles 2FA automatically)
+    if (
+      data &&
+      "twoFactorRedirect" in data &&
+      (data as { twoFactorRedirect?: boolean }).twoFactorRedirect === true
+    ) {
+      redirect(`/verify-2fa?redirect=${encodeURIComponent(callbackURL)}`);
+      return;
+    }
+
     if (data) {
       redirect(callbackURL);
     }
