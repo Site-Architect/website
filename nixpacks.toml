@@ -1,4 +1,0 @@
-# Run bun install without --frozen-lockfile so Railway build succeeds
-# when lockfile format differs (e.g. different Bun version).
-[phases.install]
-cmds = ["bun install"]
