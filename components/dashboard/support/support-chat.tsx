@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send } from "lucide-react";
 import { sendSupportMessage } from "@/app/actions/support";
-import { useStreamGroup } from "@motiadev/stream-client-react";
+import { useStreamGroup,  useStreamEventHandler } from "@motiadev/stream-client-react";
 import { SupportChatMessage } from "./support-chat-message";
 import { authClient } from "@/lib/auth-client";
 import { User } from "better-auth";
@@ -31,6 +31,7 @@ export default function SupportChat({ projectId }: { projectId: string }) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { data: session } = authClient.useSession();
+  const [messages, setMessages] = useState<Message[]>([]);
 
   const user = session?.user as User;
 
@@ -38,10 +39,36 @@ export default function SupportChat({ projectId }: { projectId: string }) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const { data: messages } = useStreamGroup<Message>({
+  const { data: _, event } = useStreamGroup<{ id: string }>({
+    streamName: 'chatMessage',
     groupId: projectId,
-    streamName: "chatMessage",
-  });
+  })
+
+  useStreamEventHandler(
+    {
+      event,
+      type: 'add',
+      listener: (eventData) => {
+        setMessages(prev => [...prev, eventData])
+      },
+    },
+  [])
+
+  useEffect(() => {
+    const fetchMessages = async () => {
+      console.log(`Fetching messages for project ${projectId}`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/get-message/${projectId}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      const data = await response.json();
+      setMessages(data);
+    }
+    fetchMessages();
+
+  }, [projectId]);
 
   useEffect(() => {
     scrollToBottom();
