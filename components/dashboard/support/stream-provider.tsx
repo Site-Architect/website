@@ -4,7 +4,7 @@ import { MotiaStreamProvider } from '@motiadev/stream-client-react'
 
 export default function StreamProvider({ children }: { children: React.ReactNode }) {
   return (
-    <MotiaStreamProvider address="https://backend-production-8931.up.railway.app">
+    <MotiaStreamProvider address={process.env.NEXT_PUBLIC_BACKEND_URL as string}>
       {children}
     </MotiaStreamProvider>
   )

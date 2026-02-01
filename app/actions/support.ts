@@ -46,7 +46,7 @@ export async function sendSupportMessage(projectId: string, content: string) {
 
   console.log(projectId, session.user.id, content);
 
-  const sendMessage = await fetch("https://backend-production-8931.up.railway.app/send-message", {
+  const sendMessage = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send-message`, {
     method: "POST",
     body: JSON.stringify({
       projectId,
