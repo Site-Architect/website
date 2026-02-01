@@ -10,6 +10,7 @@ import { useStreamGroup,  useStreamEventHandler } from "@motiadev/stream-client-
 import { SupportChatMessage } from "./support-chat-message";
 import { authClient } from "@/lib/auth-client";
 import { User } from "better-auth";
+import Image from "next/image";
 
 export interface Message {
   id: string;
@@ -32,9 +33,10 @@ export default function SupportChat({ projectId }: { projectId: string }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { data: session } = authClient.useSession();
   const [messages, setMessages] = useState<Message[]>([]);
+  const [typingUsers, setTypingUsers] = useState<{ userId: string, userName: string, userImage: string, isTyping: boolean }[]>([]);
 
-  const user = session?.user as User;
-
+  const user = session?.user as User | null;
+  
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -53,6 +55,52 @@ export default function SupportChat({ projectId }: { projectId: string }) {
       },
     },
   [])
+
+  const { data: __, event: isTypingEvent } = useStreamGroup<{ id: string }>({
+    streamName: 'isTyping',
+    groupId: projectId,
+  })
+
+  useStreamEventHandler(
+    {
+      event: isTypingEvent,
+      type: 'typing',
+      listener: (eventData) => {
+        console.log(user && eventData.userId !== user.id)
+        if (user && eventData.userId !== user.id) {
+          if (eventData.isTyping) {
+            console.log("ËventData:", eventData)
+            setTypingUsers(prev => [...prev, eventData]);
+          } else {
+            setTypingUsers(prev => prev.filter(data => data.userId !== eventData.userId));
+          }
+        }
+      },
+    },
+    []
+  )
+
+  useEffect(() => {
+    const res = async () => {
+
+      if (!user || !user.id) {
+        return;
+      }
+
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/typing`, {
+        method: "POST",
+        body: JSON.stringify({
+          projectId,
+          userId: user.id,
+          isTyping,
+        }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+    }
+    res();
+  }, [isTyping])
 
   useEffect(() => {
     const fetchMessages = async () => {
@@ -126,9 +174,14 @@ export default function SupportChat({ projectId }: { projectId: string }) {
           <div ref={messagesEndRef} />
         </div>
 
-        {isTyping && (
-          <div className="px-4 md:px-6">
-            <p className="text-xs text-muted-foreground">Aan het typen...</p>
+        {typingUsers.length > 0 && (
+          <div className="px-4 md:px-6 space-y-1">
+            {typingUsers.map((data) => (
+              <div key={data.userId} className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Image src={data.userImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(data.userName)}&background=random`} alt={data.userName} width={20} height={20} className="rounded-full" />
+                <span>{data.userName} is aan het typen...</span>
+              </div>
+            ))}
           </div>
         )}
 
