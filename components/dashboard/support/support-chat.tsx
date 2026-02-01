@@ -57,8 +57,30 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
     {
       event,
       type: 'add',
-      listener: (eventData) => {
+      listener: async (eventData) => {
+
         setMessages(prev => [...prev, eventData])
+
+        console.log(user && eventData.userId !== user.id)
+        if (user && eventData.userId !== user.id) {
+          await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/read-messages`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ messageId: [eventData.id], projectId }),
+          });
+        }
+      },
+    },
+  [])
+
+  useStreamEventHandler(
+    {
+      event,
+      type: 'edit',
+      listener: (eventData) => {
+        setMessages(prev => prev.map(message => message.id === eventData.id ? eventData : message))
       },
     },
   [])
@@ -73,7 +95,6 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
       event: isTypingEvent,
       type: 'typing',
       listener: (eventData) => {
-        console.log(user && eventData.userId !== user.id)
         if (user && eventData.userId !== user.id) {
           if (eventData.isTyping) {
             console.log("ËventData:", eventData)
@@ -94,7 +115,7 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
         return;
       }
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/typing`, {
+      await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/typing`, {
         method: "POST",
         body: JSON.stringify({
           projectId,
@@ -111,7 +132,9 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
 
   useEffect(() => {
     const fetchMessages = async () => {
-      console.log(`Fetching messages for project ${projectId}`);
+      
+      if (!user?.id) return;
+
       const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/get-message/${projectId}`, {
         method: "GET",
         headers: {
@@ -120,10 +143,22 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
       });
       const data = await response.json();
       setMessages(data);
-    }
-    fetchMessages();
 
-  }, [projectId]);
+      const messageIds = (data as Message[])
+        .filter((m) => m.userId !== user.id && !m.isRead)
+        .map((m) => m.id);
+      if (messageIds.length > 0) {
+        await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/read-messages`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ messageIds, projectId }),
+        });
+      }
+    };
+    fetchMessages();
+  }, [projectId, user?.id]);
 
   useEffect(() => {
     scrollToBottom();

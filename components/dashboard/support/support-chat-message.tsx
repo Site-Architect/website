@@ -80,8 +80,17 @@ export function SupportChatMessage({
           <span>{formatTimestamp(timestamp)}</span>
           {isOutgoing && (
             <span className="flex items-center" aria-label={isRead ? "Gelezen" : "Verzonden"}>
-              <Check className="size-3.5" strokeWidth={2.5} />
-              {isRead && <Check className="-ml-2.5 size-3.5" strokeWidth={2.5} />}
+              {isRead ? (
+                <>
+                  <Check className="size-3.5 text-blue-500" strokeWidth={2.5} />
+                  <Check className="size-3.5 -ml-2.5 text-blue-500" strokeWidth={2.5} />
+                </>
+              ) : (
+                <>
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                  <Check className="size-3.5 -ml-2.5" strokeWidth={2.5} />
+                </>
+              )}
             </span>
           )}
         </div>
