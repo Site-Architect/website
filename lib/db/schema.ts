@@ -116,7 +116,7 @@ export const projects = pgTable("projects", {
   active: boolean("active")
     .default(false)
     .notNull(),
-  aiCredits: integer("ai_credits").default(100).notNull(),
+  aiCredits: integer("ai_credits").default(35).notNull(),
   submitted: boolean("submitted")
     .default(false)
     .notNull(),
