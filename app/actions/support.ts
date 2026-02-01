@@ -26,6 +26,8 @@ export async function sendSupportMessage(projectId: string, content: string) {
   }
 
   const isOwner = project.ownerId === session.user.id;
+  const role = session.user.role as "user" | "admin" | "developer" | undefined;
+  const isAdminOrDeveloper = role === "admin" || role === "developer";
 
   if (!isOwner) {
     const [collab] = await db
@@ -39,7 +41,7 @@ export async function sendSupportMessage(projectId: string, content: string) {
       )
       .limit(1);
 
-    if (!collab) {
+    if (!collab && !isAdminOrDeveloper) {
       return { success: false, error: "Forbidden" };
     }
   }

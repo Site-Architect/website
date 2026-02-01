@@ -11,6 +11,7 @@ import { SupportChatMessage } from "./support-chat-message";
 import { authClient } from "@/lib/auth-client";
 import { User } from "better-auth";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 export interface Message {
   id: string;
@@ -24,7 +25,13 @@ export interface Message {
   userId: string;
 }
 
-export default function SupportChat({ projectId }: { projectId: string }) {
+type SupportChatProps = {
+  projectId: string;
+  title?: string;
+  compact?: boolean;
+};
+
+export default function SupportChat({ projectId, title = "Kom in contact met ons", compact = false }: SupportChatProps) {
 
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -36,7 +43,7 @@ export default function SupportChat({ projectId }: { projectId: string }) {
   const [typingUsers, setTypingUsers] = useState<{ userId: string, userName: string, userImage: string, isTyping: boolean }[]>([]);
 
   const user = session?.user as User | null;
-  
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -148,9 +155,9 @@ export default function SupportChat({ projectId }: { projectId: string }) {
   };
 
   return (
-    <Card className="flex h-[600px] w-full flex-col overflow-hidden">
+    <Card className={cn("flex w-full flex-col overflow-hidden", compact ? "h-[520px]" : "h-[600px]")}>
       <CardHeader className="border-b bg-muted/30">
-        <CardTitle className="text-lg">Kom in contact met ons</CardTitle>
+        <CardTitle className="text-lg">{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden p-0">
         <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">

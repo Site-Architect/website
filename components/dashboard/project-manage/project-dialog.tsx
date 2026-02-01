@@ -36,7 +36,8 @@ import {
   Minimize2,
   CheckCircle2,
   XCircle,
-  ClipboardList
+  ClipboardList,
+  MessageCircle
 } from "lucide-react";
 import PhaseManagementDialog from "./phase-management-dialog";
 import { ImagePreview } from "@/components/dashboard/project-page/before-start/image-preview";
@@ -49,8 +50,10 @@ import { cn } from "@/lib/utils";
 import { Render, type Data } from "@measured/puck";
 import { config } from "@/lib/puck/config";
 import "@measured/puck/puck.css";
+import StreamProvider from "@/components/dashboard/support/stream-provider";
+import SupportChat from "@/components/dashboard/support/support-chat";
 
-type TabType = "description" | "pages" | "logs" | "submissions";
+type TabType = "description" | "pages" | "logs" | "submissions" | "support";
 
 type ProjectDialogProps = {
   project: ProjectWithOwner | null;
@@ -274,6 +277,7 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
     { id: "pages", label: "Pagina's", icon: <Layout className="size-4" /> },
     { id: "logs", label: "AI & Logs", icon: <Sparkles className="size-4" /> },
     { id: "submissions", label: "Indieningen", icon: <ClipboardList className="size-4" /> },
+    { id: "support", label: "Support", icon: <MessageCircle className="size-4" /> },
   ];
 
   return (
@@ -822,6 +826,27 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
                         ))}
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* Support Tab */}
+                {activeTab === "support" && (
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-lg font-semibold">Support chat</h3>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Chat met de klant over dit project.
+                      </p>
+                    </div>
+                    <div className="h-[520px] min-h-[400px]">
+                      <StreamProvider>
+                        <SupportChat
+                          projectId={localProject.id}
+                          title="Support chat met klant"
+                          compact
+                        />
+                      </StreamProvider>
+                    </div>
                   </div>
                 )}
               </>
