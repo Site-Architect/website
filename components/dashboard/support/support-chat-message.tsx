@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Check } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SupportChatMessageProps {
@@ -12,6 +12,8 @@ export interface SupportChatMessageProps {
   isRead: boolean;
   /** False = one gray check (sent, not yet synced); true = two checks (synced). Default true. */
   isSynced?: boolean;
+  /** When true, show an admin/support indicator next to the sender name. */
+  isAdmin?: boolean;
   variant: "incoming" | "outgoing";
 }
 
@@ -33,6 +35,7 @@ export function SupportChatMessage({
   timestamp,
   isRead,
   isSynced = true,
+  isAdmin = false,
   variant,
 }: SupportChatMessageProps) {
   const avatarSrc =
@@ -63,7 +66,15 @@ export function SupportChatMessage({
           isOutgoing ? "items-end" : "items-start"
         )}
       >
-        <span className="text-xs text-muted-foreground">{senderName}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground">{senderName}</span>
+          {isAdmin && (
+            <span className="inline-flex items-center gap-0.5 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary" title="Support">
+              <ShieldCheck className="size-3" aria-hidden />
+              Support
+            </span>
+          )}
+        </div>
         <div
           className={cn(
             "rounded-2xl border px-4 py-2.5 text-sm leading-relaxed shadow-sm",

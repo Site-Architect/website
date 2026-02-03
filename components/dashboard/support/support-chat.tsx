@@ -32,11 +32,10 @@ export interface Message {
 
 type SupportChatProps = {
   projectId: string;
-  title?: string;
   compact?: boolean;
 };
 
-export default function SupportChat({ projectId, title = "Kom in contact met ons", compact = false }: SupportChatProps) {
+export default function SupportChat({ projectId, compact = false }: SupportChatProps) {
 
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -166,6 +165,7 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
         },
       });
       const data = await response.json();
+      console.log(data)
       setMessages(data);
 
       const messageIds = (data as Message[])
@@ -237,10 +237,10 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
   };
 
   return (
-    <Card className={cn("flex w-full flex-col overflow-hidden", compact ? "h-[520px]" : "h-[600px]")}>
-      <CardHeader className="border-b bg-muted/30">
+    <Card className={cn("flex w-full flex-col overflow-hidden", compact ? "h-[520px]" : "h-[600px] xl:h-[750px]")}>
+      {/* <CardHeader className="border-b bg-muted/30">
         <CardTitle className="text-lg">{title}</CardTitle>
-      </CardHeader>
+      </CardHeader> */}
       <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden p-0">
         <div className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
           {messages.map((message) => {
@@ -258,6 +258,7 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
                 timestamp={message.timestamp}
                 isRead={message.isRead}
                 isSynced={message.isSynced ?? true}
+                isAdmin={message.isAdmin}
                 variant={(message.userId === user.id) ? "outgoing" : "incoming"}
               />
           )})}
