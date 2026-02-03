@@ -91,7 +91,7 @@ export default function SupportChat({ projectId, compact = false }: SupportChatP
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({ messageId: [eventData.id], projectId }),
+            body: JSON.stringify({ messageIds: [eventData.id], projectId }),
           });
         }
       },
@@ -165,7 +165,7 @@ export default function SupportChat({ projectId, compact = false }: SupportChatP
         },
       });
       const data = await response.json();
-      console.log(data)
+
       setMessages(data);
 
       const messageIds = (data as Message[])
