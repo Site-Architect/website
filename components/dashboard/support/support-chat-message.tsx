@@ -10,6 +10,8 @@ export interface SupportChatMessageProps {
   message: string;
   timestamp: string;
   isRead: boolean;
+  /** False = one gray check (sent, not yet synced); true = two checks (synced). Default true. */
+  isSynced?: boolean;
   variant: "incoming" | "outgoing";
 }
 
@@ -30,6 +32,7 @@ export function SupportChatMessage({
   message,
   timestamp,
   isRead,
+  isSynced = true,
   variant,
 }: SupportChatMessageProps) {
   const avatarSrc =
@@ -79,16 +82,18 @@ export function SupportChatMessage({
         >
           <span>{formatTimestamp(timestamp)}</span>
           {isOutgoing && (
-            <span className="flex items-center" aria-label={isRead ? "Gelezen" : "Verzonden"}>
-              {isRead ? (
+            <span className="flex items-center" aria-label={!isSynced ? "Verzonden" : isRead ? "Gelezen" : "Verzonden"}>
+              {!isSynced ? (
+                <Check className="size-3.5 text-muted-foreground" strokeWidth={2.5} />
+              ) : isRead ? (
                 <>
                   <Check className="size-3.5 text-blue-500" strokeWidth={2.5} />
                   <Check className="size-3.5 -ml-2.5 text-blue-500" strokeWidth={2.5} />
                 </>
               ) : (
                 <>
-                  <Check className="size-3.5" strokeWidth={2.5} />
-                  <Check className="size-3.5 -ml-2.5" strokeWidth={2.5} />
+                  <Check className="size-3.5 text-muted-foreground" strokeWidth={2.5} />
+                  <Check className="size-3.5 -ml-2.5 text-muted-foreground" strokeWidth={2.5} />
                 </>
               )}
             </span>

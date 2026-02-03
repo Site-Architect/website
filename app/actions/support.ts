@@ -65,5 +65,5 @@ export async function sendSupportMessage(projectId: string, content: string) {
     return { success: false, error: data.error };
   }
 
-  return { success: true, message: data.message };
+  return { success: true, message: data.message, traceId: data.traceId };
 }

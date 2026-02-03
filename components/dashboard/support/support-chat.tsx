@@ -12,6 +12,7 @@ import { authClient } from "@/lib/auth-client";
 import { User } from "better-auth";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export interface Message {
   id: string;
@@ -23,6 +24,10 @@ export interface Message {
   senderName: string;
   timestamp: string;
   userId: string;
+  /** False only for optimistic (just-sent) messages until stream "add" confirms. Default true. */
+  isSynced?: boolean;
+  /** Set from send-message response; used to match stream "add" event to optimistic message. */
+  traceId?: string;
 }
 
 type SupportChatProps = {
@@ -57,11 +62,30 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
     {
       event,
       type: 'add',
-      listener: async (eventData) => {
+      listener: async (eventData: Message & { traceId?: string }) => {
+        setMessages((prev) => {
+          const syncedMessage = { ...eventData, isSynced: true as const };
+          const byTraceId = eventData.traceId != null && prev.some((m) => m.traceId === eventData.traceId);
+          if (byTraceId) {
+            return prev.map((m) => (m.traceId === eventData.traceId ? syncedMessage : m));
+          }
+          if (user && eventData.userId === user.id) {
+            let lastUnsyncedIdx = -1;
+            for (let i = prev.length - 1; i >= 0; i--) {
+              if (prev[i].userId === user.id && prev[i].isSynced === false) {
+                lastUnsyncedIdx = i;
+                break;
+              }
+            }
+            if (lastUnsyncedIdx !== -1) {
+              const next = [...prev];
+              next[lastUnsyncedIdx] = syncedMessage;
+              return next;
+            }
+          }
+          return [...prev, syncedMessage];
+        });
 
-        setMessages(prev => [...prev, eventData])
-
-        console.log(user && eventData.userId !== user.id)
         if (user && eventData.userId !== user.id) {
           await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/read-messages`, {
             method: "POST",
@@ -73,7 +97,7 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
         }
       },
     },
-  [])
+  [user?.id])
 
   useStreamEventHandler(
     {
@@ -167,13 +191,36 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
 
   const handleSend = async () => {
     const content = input.trim();
-    if (!content || isSending) return;
+    if (!content || isSending || !user?.id) return;
 
+    const tempId = `pending-${Date.now()}-${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+    const optimisticMessage: Message = {
+      id: tempId,
+      isAdmin: false,
+      isRead: false,
+      message: content,
+      projectId,
+      senderImage: user.image ?? "",
+      senderName: user.name ?? user.email ?? "Jij",
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      isSynced: false,
+    };
 
     setInput("");
     setIsTyping(false);
     setIsSending(true);
-    await sendSupportMessage(projectId, content);
+    setMessages((prev) => [...prev, optimisticMessage]);
+
+    const result = await sendSupportMessage(projectId, content);
+    if (result.success && result.traceId) {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? { ...m, traceId: result.traceId } : m))
+      );
+    } else {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      toast.error(result.error ?? "Bericht kon niet worden verzonden");
+    }
     setIsSending(false);
   };
 
@@ -210,6 +257,7 @@ export default function SupportChat({ projectId, title = "Kom in contact met ons
                 message={message.message}
                 timestamp={message.timestamp}
                 isRead={message.isRead}
+                isSynced={message.isSynced ?? true}
                 variant={(message.userId === user.id) ? "outgoing" : "incoming"}
               />
           )})}
