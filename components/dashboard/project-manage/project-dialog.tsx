@@ -842,7 +842,6 @@ export default function ProjectDialog({ project, open, onOpenChange }: ProjectDi
                       <StreamProvider>
                         <SupportChat
                           projectId={localProject.id}
-                          title="Support chat met klant"
                           compact
                         />
                       </StreamProvider>
