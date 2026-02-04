@@ -43,3 +43,6 @@ next-env.d.ts
 # playwright browser state (login credentials)
 .playwright-browser/
 .playwright-auth.json
+
+# screenshot configuratie (bevat login credentials)
+scripts/screenshot-config.js

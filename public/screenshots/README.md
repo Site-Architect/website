@@ -6,7 +6,16 @@ Deze directory bevat screenshots voor de "Ons Proces" sectie op de homepage.
 
 Gebruik het geautomatiseerde script om screenshots te maken:
 
+### Eenvoudig (met configuratie bestand):
+Het script gebruikt automatisch `scripts/screenshot-config.js` als dit bestaat. Je kunt daar je login credentials instellen.
+
+**Gewoon uitvoeren:**
+```bash
+bun run screenshots
+```
+
 ### Zonder login (fallback pagina's):
+Als er geen configuratie of credentials zijn, worden fallback pagina's gebruikt:
 ```bash
 bun run screenshots
 ```
@@ -70,6 +79,28 @@ Als je handmatig screenshots wilt toevoegen:
 
 ## Script Configuratie
 
-Het screenshot script staat in `scripts/take-screenshots.js`. Je kunt de configuratie aanpassen:
+Het screenshot script staat in `scripts/take-screenshots.js`. 
+
+### Configuratie Bestand (Aanbevolen)
+Maak een `scripts/screenshot-config.js` bestand aan met je login credentials:
+```javascript
+module.exports = {
+  email: 'jouw@email.com',
+  password: 'jouw-wachtwoord',
+  baseUrl: 'http://localhost:3000', // Optioneel
+  headless: true, // false = browser blijft open
+};
+```
+
+Dit bestand staat automatisch in `.gitignore` zodat je credentials niet worden gecommit.
+
+### Environment Variables (Alternatief)
+Je kunt ook environment variables gebruiken:
+- `SCREENSHOT_EMAIL` - Je email adres
+- `SCREENSHOT_PASSWORD` - Je wachtwoord
 - `SCREENSHOT_BASE_URL` - De basis URL (standaard: `http://localhost:3000`)
-- Screenshot resolutie: 1200x800 pixels met 2x device scale factor voor scherpe afbeeldingen
+- `SCREENSHOT_HEADLESS` - `false` om browser open te houden
+
+### Screenshot Instellingen
+- Resolutie: 1200x800 pixels
+- Device scale factor: 2x voor scherpe afbeeldingen
