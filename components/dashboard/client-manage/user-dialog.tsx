@@ -14,12 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserWithProjects } from ".";
 import Image from "next/image";
-import { Calendar, Mail, Shield, CheckCircle, XCircle, FolderOpen, Receipt, CreditCard, Loader2, Save } from "lucide-react";
+import { Calendar, Mail, Shield, CheckCircle, XCircle, FolderOpen, Receipt, CreditCard, Loader2, Save, Eye} from "lucide-react";
 import Notes from "./notes";
 import InvoiceManagement from "./invoices";
 import SubscriptionManagement from "./subscriptions";
 import { updateUserMaxProjects } from "@/app/actions/admin/projects";
 import { toast } from "sonner";
+import Link from "next/link";
+
 
 export default function UserDialog({
     user,
@@ -307,7 +309,24 @@ export default function UserDialog({
                                                     </span>
                                                 </div>
                                             </div>
-                                            <Badge variant="outline" className="text-xs w-fit shrink-0">Project ID: {project.id.slice(0, 8)}...</Badge>
+
+
+                                            <div className="flex items-center gap-2">
+                                                <Button 
+                                                    variant="default" 
+                                                    size="sm" 
+                                                    className="h-8 gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
+                                                    asChild
+                                                >
+                                                    <Link href={`/klant-portaal/project/${project.id}`}>
+                                                        <Eye className="size-4" />
+                                                        Project Overzicht
+                                                    </Link>
+                                                </Button>
+                                                <Badge variant="outline" className="text-xs font-mono bg-muted/50">
+                                                    ID: {project.id.slice(0, 8)}...
+                                                </Badge>
+                                            </div>
                                         </div>
                                     </div>
                                 ))}
