@@ -1,8 +1,85 @@
+"use client";
+
 import { RocketIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ProcessCard from "./card";
+import WorkflowBeam from "./workflow-beam";
 import SectionHeader from "../section-header";
 
 export default function Process() {
+    const sectionRef = useRef<HTMLDivElement>(null);
+    const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+    const [isSnapping, setIsSnapping] = useState(false);
+
+    const getClosestStepIndex = useCallback(() => {
+        let closestIndex = 0;
+        let closestDistance = Number.POSITIVE_INFINITY;
+        const viewportCenter = window.innerHeight / 2;
+
+        cardRefs.current.forEach((card, index) => {
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const cardCenter = rect.top + rect.height / 2;
+            const distance = Math.abs(cardCenter - viewportCenter);
+
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestIndex = index;
+            }
+        });
+
+        return closestIndex;
+    }, []);
+
+    const snapToStep = useCallback((nextIndex: number) => {
+        const target = cardRefs.current[nextIndex];
+        if (!target) return;
+
+        setIsSnapping(true);
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+
+        window.setTimeout(() => {
+            setIsSnapping(false);
+        }, 650);
+    }, []);
+
+    const isProcessInView = useCallback(() => {
+        const section = sectionRef.current;
+        if (!section) return false;
+
+        const rect = section.getBoundingClientRect();
+        const viewportHeight = window.innerHeight;
+
+        return rect.top < viewportHeight * 0.8 && rect.bottom > viewportHeight * 0.2;
+    }, []);
+
+    useEffect(() => {
+        const onWheel = (event: WheelEvent) => {
+            if (!isProcessInView()) return;
+            if (Math.abs(event.deltaY) < 8) return;
+
+            if (isSnapping) {
+                event.preventDefault();
+                return;
+            }
+
+            const currentIndex = getClosestStepIndex();
+            const direction = event.deltaY > 0 ? 1 : -1;
+            const lastIndex = cardRefs.current.length - 1;
+            const atTopBoundary = currentIndex === 0 && direction < 0;
+            const atBottomBoundary = currentIndex === lastIndex && direction > 0;
+
+            if (atTopBoundary || atBottomBoundary) return;
+
+            const nextIndex = Math.min(Math.max(currentIndex + direction, 0), lastIndex);
+            event.preventDefault();
+            snapToStep(nextIndex);
+        };
+
+        window.addEventListener("wheel", onWheel, { passive: false });
+        return () => window.removeEventListener("wheel", onWheel);
+    }, [getClosestStepIndex, isProcessInView, isSnapping, snapToStep]);
+
     const cards = [
         {
             title: "Stap 1: Consultatie",
@@ -55,16 +132,23 @@ export default function Process() {
     ];
     
     return (
-        <div className="container mx-auto space-y-4 max-w-7xl px-8">
+        <div ref={sectionRef} className="container mx-auto space-y-4 max-w-7xl px-8">
             <SectionHeader indicator={{ icon: <RocketIcon className="size-4" />, title: "Process" }} title="Ons Proces" />
+            <WorkflowBeam />
             <div className="py-5">
                 {cards.map((card, index) => (
-                    <ProcessCard 
+                    <div
                         key={index}
-                        index={index}
-                        totalCards={cards.length}
-                        {...card}
-                    />
+                        ref={(element) => {
+                            cardRefs.current[index] = element;
+                        }}
+                    >
+                        <ProcessCard
+                            index={index}
+                            totalCards={cards.length}
+                            {...card}
+                        />
+                    </div>
                 ))}
             </div>
         </div>

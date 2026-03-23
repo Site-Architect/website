@@ -116,8 +116,8 @@ export default function ProjectPageHeaderRequest({
                         <AlertDialogHeader>
                             <AlertDialogTitle>Indiening intrekken?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Weet je zeker dat je de indiening wilt intrekken? 
-                                Je kunt het project later opnieuw indienen.
+                                Weet u zeker dat u de indiening wilt intrekken?
+                                U kunt het project later opnieuw indienen.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -162,7 +162,7 @@ export default function ProjectPageHeaderRequest({
             ) : (
                 <>
                     <Plus className="size-4" />
-                    <span>Indienen</span>
+                    <span>Indienen (vrijblijvend)</span>
                 </>
             )}
             </motion.button>

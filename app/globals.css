@@ -127,17 +127,19 @@
   }
 }
 
+/* -50% = exactly half the track → seamless when track = 2 identical copies */
 @keyframes scroll-slow {
-  0% {
-    transform: translateX(0);
+  from {
+    transform: translate3d(0, 0, 0);
   }
-  100% {
-    transform: translateX(-50%);
+  to {
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .animate-scroll-slow {
-  animation: scroll-slow 10s linear infinite;
+  animation: scroll-slow 12s linear infinite;
+  animation-fill-mode: none;
 }
 
 /* remove scrollbar */

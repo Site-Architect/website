@@ -1,6 +1,6 @@
 import { IconDashboard, IconSettings, IconUser } from "@tabler/icons-react";
 import { DashboardSidebarType, Links } from ".";
-import { FileArchive, FileText, Users, Receipt, UserCog, Palette, Activity, MessageCircle } from "lucide-react";
+import { FileArchive, FileText, Users, Receipt, UserCog, Palette, Activity, MessageCircle, Mail } from "lucide-react";
 
 type LinksList = Record<DashboardSidebarType, Links[]>;
 
@@ -42,6 +42,11 @@ export const linksList: LinksList = {
             label: "Project Aanvragen",
             href: "/klant-portaal/admin/project-aanvragen",
             icon: <FileArchive />,
+        },
+        {
+            label: "Nieuwsbrief",
+            href: "/klant-portaal/admin/nieuwsbrief",
+            icon: <Mail />,
         }
     ],
     project: [

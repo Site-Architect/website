@@ -10,8 +10,27 @@ export default function BeforeStart({
         <div className="bg-[var(--dashboard-card)] rounded-lg border-[var(--dashboard-card-border)] p-4 space-y-4">
             <h2 className="text-2xl font-semibold">Voordat u begint</h2>
             <p className="text-sm text-muted-foreground">
-                Voordat u begint met het indienen van een verzoek, is het van belang dat u een beeld voor ons heeft kunnen schetsen dit kan op meerdere manieren:
+                Geef ons een zo compleet mogelijk beeld van wat u wilt. Dat kan op meerdere manieren—hoe duidelijker, hoe sneller wij u een sterk voorstel kunnen doen.
             </p>
+            <div className="rounded-lg border border-[var(--dashboard-card-border)] bg-muted/20 p-3 text-sm">
+                <p className="font-medium">Wat gebeurt er na indienen?</p>
+                <p className="text-muted-foreground">
+                    Na uw indiening nemen we contact met u op met vervolgvraagstukken en een concreet voorstel (planning + indicatie). Indienen is vrijblijvend—u zit nergens aan vast.
+                </p>
+                <p className="text-muted-foreground mt-2">
+                    Tip: hoe completer uw input, hoe sneller we kunnen schakelen (vaak dezelfde of volgende werkdag).
+                </p>
+            </div>
+            <div className="rounded-lg border border-[var(--dashboard-card-border)] p-3">
+                <p className="text-sm font-medium">Snelle checklist (1 minuut)</p>
+                <ul className="mt-2 text-sm text-muted-foreground list-disc pl-5 space-y-1">
+                    <li>Wat is het doel van de website (leads, verkoop, info, reservaties, …)?</li>
+                    <li>Wie is uw doelgroep (B2B/B2C, regio, branche)?</li>
+                    <li>3 voorbeelden van websites die u mooi vindt (links + wat u aanspreekt).</li>
+                    <li>Must-haves (bv. contactformulier, CMS, meertalig, SEO, agenda/boekingen).</li>
+                    <li>Deadline en (optioneel) budgetrange.</li>
+                </ul>
+            </div>
             <div className="space-y-4">
                 <div className="flex items-center gap-6">
                     <div className="size-10 min-w-10 bg-primary shadow-lg shadow-primary/20 rounded-full flex items-center justify-center text-white text-xl font-semibold">

@@ -7,8 +7,17 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 
+// Laad configuratie (als beschikbaar)
+let config = {};
+try {
+  config = require('./screenshot-config.js');
+} catch (e) {
+  // Configuratie bestand bestaat niet, gebruik environment variables
+  console.log('⚠️  screenshot-config.js niet gevonden, gebruik environment variables');
+}
+
 // Basis URL - pas aan naar jouw lokale of productie URL
-const BASE_URL = process.env.SCREENSHOT_BASE_URL || 'http://localhost:3000';
+const BASE_URL = process.env.SCREENSHOT_BASE_URL || config.baseUrl || 'http://localhost:3000';
 
 // Output directory
 const OUTPUT_DIR = path.join(__dirname, '..', 'public', 'screenshots');
@@ -75,10 +84,185 @@ async function takeScreenshot(page, config, projectId = null) {
     // Bepaal URL - kan dynamisch zijn voor project-specifieke pagina's
     let targetUrl = config.url;
     if (config.requiresProject && projectId) {
-      // Voor website designer: gebruik project ID
+      // Voor website designer: navigeer naar de daadwerkelijke designer interface
       if (config.name === 'ontwerp') {
-        // Probeer eerst de website designer list pagina
-        targetUrl = `/klant-portaal/project/${projectId}/website-designer`;
+        // Eerst naar de overzichtspagina
+        const overviewUrl = `/klant-portaal/project/${projectId}/website-designer`;
+        console.log(`   URL: ${BASE_URL}${overviewUrl}`);
+        
+        await page.goto(`${BASE_URL}${overviewUrl}`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+        
+        // Check of we geredirect zijn naar login
+        const currentUrl = page.url();
+        if (currentUrl.includes('/inloggen') || currentUrl.includes('/login')) {
+          if (config.fallbackUrl) {
+            console.log(`   ⚠️  Redirect naar login gedetecteerd, gebruik fallback: ${config.fallbackUrl}`);
+            targetUrl = config.fallbackUrl;
+          } else {
+            throw new Error('Authenticatie vereist en geen fallback URL beschikbaar');
+          }
+        } else {
+          // Zoek naar een pagina om te bewerken
+          // Probeer eerst de home pagina te vinden, anders de eerste pagina
+          try {
+            await page.waitForTimeout(2000); // Wacht op pagina's om te laden
+            
+            // Zoek naar pagina cards - ze worden gerenderd in een grid
+            // De PageCard component heeft className "cursor-pointer" en bevat de slug in de tekst
+            let pageElement = null;
+            let pageSlug = null;
+            
+            // Methode 1: Zoek naar pagina cards via de grid structuur
+            // De cards hebben className met "cursor-pointer" en bevatten een <p> met de slug (bijv. "/home")
+            const pageCards = await page.$$('div[class*="cursor-pointer"]');
+            if (pageCards.length > 0) {
+              console.log(`   📄 ${pageCards.length} pagina card(s) gevonden`);
+              
+              // Probeer de slug uit de tekst te halen (bijv. "/home" in een <p> element)
+              for (const card of pageCards) {
+                try {
+                  // Zoek naar de <p> met text-muted-foreground die de slug bevat (bijv. "/home")
+                  const slugElement = await card.$('p.text-muted-foreground, p[class*="text-muted"]');
+                  if (slugElement) {
+                    const slugText = await slugElement.textContent();
+                    if (slugText && slugText.startsWith('/')) {
+                      pageSlug = slugText.substring(1).trim(); // Verwijder de "/" prefix
+                      pageElement = card;
+                      console.log(`   ✓ Pagina slug gevonden: ${pageSlug}`);
+                      break;
+                    }
+                  }
+                } catch (e) {
+                  // Continue naar volgende card
+                }
+              }
+              
+              // Als we nog geen slug hebben, gebruik de eerste card
+              if (!pageSlug && pageCards.length > 0) {
+                pageElement = pageCards[0];
+                console.log(`   📋 Gebruik eerste pagina card`);
+              }
+            }
+            
+            // Methode 2: Zoek naar links in de pagina cards
+            if (!pageSlug) {
+              const pageLinks = await page.$$('a[href*="/website-designer/"]');
+              if (pageLinks.length > 0) {
+                const href = await pageLinks[0].getAttribute('href');
+                const slugMatch = href.match(/website-designer\/([^\/]+)/);
+                if (slugMatch) {
+                  pageSlug = slugMatch[1];
+                  targetUrl = href.startsWith('/') ? href : `/klant-portaal/project/${projectId}/website-designer/${pageSlug}`;
+                  console.log(`   🔗 Pagina link gevonden: ${targetUrl}`);
+                }
+              }
+            }
+            
+            // Methode 3: Probeer data attributen of andere selectors
+            if (!pageSlug) {
+              const dataSlug = await page.$('[data-page-slug]');
+              if (dataSlug) {
+                pageSlug = await dataSlug.getAttribute('data-page-slug');
+                targetUrl = `/klant-portaal/project/${projectId}/website-designer/${pageSlug}`;
+                console.log(`   📋 Pagina slug uit data attribuut: ${pageSlug}`);
+              }
+            }
+            
+            // Als we een element hebben maar nog geen slug, klik erop en haal slug uit URL
+            if (pageElement && !pageSlug) {
+              console.log(`   🖱️  Klik op pagina card om slug te bepalen...`);
+              const navigationPromise = page.waitForNavigation({ 
+                waitUntil: 'networkidle', 
+                timeout: 15000 
+              }).catch(() => {});
+              
+              await pageElement.click();
+              await navigationPromise;
+              await page.waitForTimeout(2000);
+              
+              // Haal slug uit de URL
+              const currentPath = new URL(page.url()).pathname;
+              const slugMatch = currentPath.match(/website-designer\/([^\/]+)/);
+              if (slugMatch) {
+                pageSlug = slugMatch[1];
+                targetUrl = currentPath;
+                console.log(`   ✅ Navigatie naar: ${targetUrl} (slug: ${pageSlug})`);
+              } else {
+                targetUrl = page.url().replace(BASE_URL, '');
+                console.log(`   ✅ Navigatie naar: ${targetUrl}`);
+              }
+            } else if (pageSlug) {
+              // Navigeer direct naar de designer pagina
+              targetUrl = `/klant-portaal/project/${projectId}/website-designer/${pageSlug}`;
+              console.log(`   🔄 Navigeren naar designer: ${targetUrl}`);
+              await page.goto(`${BASE_URL}${targetUrl}`, {
+                waitUntil: 'networkidle',
+                timeout: 30000,
+              });
+            } else {
+              // Geen pagina gevonden, probeer eerst "home" en dan andere standaard slugs
+              const defaultSlugs = ['home', 'index', 'page'];
+              let foundSlug = null;
+              
+              for (const slug of defaultSlugs) {
+                try {
+                  const testUrl = `/klant-portaal/project/${projectId}/website-designer/${slug}`;
+                  const response = await page.goto(`${BASE_URL}${testUrl}`, {
+                    waitUntil: 'networkidle',
+                    timeout: 10000,
+                  });
+                  
+                  // Check of we niet geredirect zijn naar de overzichtspagina
+                  const finalPath = new URL(page.url()).pathname;
+                  if (finalPath.includes(`/website-designer/${slug}`)) {
+                    foundSlug = slug;
+                    targetUrl = testUrl;
+                    console.log(`   ✓ Standaard pagina gevonden: ${slug}`);
+                    break;
+                  }
+                } catch (e) {
+                  // Continue naar volgende slug
+                }
+              }
+              
+              if (!foundSlug) {
+                // Laatste fallback: gebruik "home"
+                pageSlug = 'home';
+                targetUrl = `/klant-portaal/project/${projectId}/website-designer/${pageSlug}`;
+                console.log(`   ℹ️  Geen pagina gevonden, gebruik standaard: ${targetUrl}`);
+                await page.goto(`${BASE_URL}${targetUrl}`, {
+                  waitUntil: 'networkidle',
+                  timeout: 30000,
+                });
+              }
+            }
+            
+            // Wacht op de designer interface om te laden
+            await page.waitForTimeout(3000);
+            
+            // Wacht op specifieke designer elementen (Puck editor)
+            try {
+              // Puck editor heeft specifieke classes
+              await page.waitForSelector('[class*="Puck"], [class*="puck"], [data-puck-root], iframe[src*="puck"]', { timeout: 10000 });
+              console.log(`   ✓ Designer interface (Puck) geladen`);
+            } catch (e) {
+              // Probeer andere designer elementen
+              try {
+                await page.waitForSelector('canvas, [class*="designer"], [class*="editor"]', { timeout: 5000 });
+                console.log(`   ✓ Designer elementen gevonden`);
+              } catch (e2) {
+                console.log(`   ⚠️  Designer elementen niet gevonden, doorgaan met screenshot...`);
+              }
+            }
+          } catch (e) {
+            console.log(`   ⚠️  Kon niet naar designer navigeren: ${e.message}`);
+            // Fallback naar overzichtspagina
+            targetUrl = overviewUrl;
+          }
+        }
       }
     }
     
@@ -91,13 +275,61 @@ async function takeScreenshot(page, config, projectId = null) {
       throw new Error('Geen URL beschikbaar voor deze screenshot');
     }
     
-    console.log(`   URL: ${BASE_URL}${targetUrl}`);
-    
-    // Navigeer naar de pagina
-    await page.goto(`${BASE_URL}${targetUrl}`, {
-      waitUntil: 'networkidle',
-      timeout: 30000,
-    });
+    // Voor "ontwikkeling" moeten we expliciet naar het dashboard navigeren
+    // (niet naar de website designer die we mogelijk net hebben bezocht)
+    if (config.name === 'ontwikkeling') {
+      // Forceer navigatie naar het dashboard
+      const dashboardUrl = '/klant-portaal';
+      const currentPath = new URL(page.url()).pathname;
+      
+      // Check of we echt op het dashboard zijn (niet op /project/ of /website-designer)
+      const isOnDashboard = currentPath === dashboardUrl || 
+                           (currentPath.startsWith(dashboardUrl + '/') && 
+                            !currentPath.includes('/project/') && 
+                            !currentPath.includes('/website-designer'));
+      
+      if (!isOnDashboard) {
+        console.log(`   URL: ${BASE_URL}${dashboardUrl} (van ${currentPath})`);
+        await page.goto(`${BASE_URL}${dashboardUrl}`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+      } else {
+        console.log(`   ✓ Al op dashboard pagina: ${currentPath}`);
+      }
+      targetUrl = dashboardUrl; // Update targetUrl voor consistentie
+    } else if (config.name === 'lancering') {
+      // Voor "lancering" moeten we expliciet naar de homepage navigeren
+      // (niet naar het dashboard of andere pagina's waar we mogelijk zijn)
+      const homepageUrl = '/';
+      const currentPath = new URL(page.url()).pathname;
+      
+      // Forceer altijd navigatie naar homepage (behalve als we al op homepage zijn)
+      if (currentPath !== homepageUrl && currentPath !== '') {
+        console.log(`   URL: ${BASE_URL}${homepageUrl} (van ${currentPath})`);
+        await page.goto(`${BASE_URL}${homepageUrl}`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+      } else {
+        console.log(`   ✓ Al op homepage`);
+      }
+      targetUrl = homepageUrl; // Update targetUrl voor consistentie
+    } else {
+      // Voor andere pagina's, check of we al op de juiste pagina zijn
+      const currentPath = new URL(page.url()).pathname;
+      const targetPath = targetUrl.startsWith('/') ? targetUrl : `/${targetUrl}`;
+      
+      if (currentPath !== targetPath && !currentPath.includes(targetPath)) {
+        console.log(`   URL: ${BASE_URL}${targetUrl}`);
+        await page.goto(`${BASE_URL}${targetUrl}`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+      } else {
+        console.log(`   ✓ Al op juiste pagina`);
+      }
+    }
     
     // Check of we geredirect zijn naar login
     const currentUrl = page.url();
@@ -123,8 +355,14 @@ async function takeScreenshot(page, config, projectId = null) {
       }
     }
     
-    // Wacht even voor animaties en rendering
-    await page.waitForTimeout(config.waitTime || 2000);
+    // Wacht even voor animaties en rendering (langer voor designer en dashboard)
+    let waitTime = config.waitTime || 2000;
+    if (config.name === 'ontwerp') {
+      waitTime = 5000; // Designer heeft meer tijd nodig
+    } else if (config.name === 'ontwikkeling') {
+      waitTime = 4000; // Dashboard heeft wat extra tijd nodig om projecten te laden
+    }
+    await page.waitForTimeout(waitTime);
     
     // Scroll naar boven om consistentie te garanderen
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -143,6 +381,59 @@ async function takeScreenshot(page, config, projectId = null) {
     
     // Extra wachttijd voor CSS animaties
     await page.waitForTimeout(1000);
+    
+    // Verifieer dat we op de juiste pagina zijn (vooral belangrijk voor ontwikkeling)
+    const finalUrl = page.url();
+    const finalPath = new URL(finalUrl).pathname;
+    
+    if (config.name === 'ontwikkeling') {
+      // Voor ontwikkeling moeten we op /klant-portaal zijn (NIET op /website-designer of /project/)
+      // De exacte path moet /klant-portaal zijn of beginnen met /klant-portaal/ maar niet /klant-portaal/project/
+      const isOnDashboard = finalPath === '/klant-portaal' || 
+                           (finalPath.startsWith('/klant-portaal/') && 
+                            !finalPath.includes('/project/') && 
+                            !finalPath.includes('/website-designer') &&
+                            !finalPath.includes('/facturen') &&
+                            !finalPath.includes('/profiel') &&
+                            !finalPath.includes('/instellingen') &&
+                            !finalPath.includes('/admin'));
+      
+      if (!isOnDashboard) {
+        console.log(`   ⚠️  Niet op dashboard pagina (huidige: ${finalPath}), navigeer opnieuw...`);
+        await page.goto(`${BASE_URL}/klant-portaal`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+        await page.waitForTimeout(2000);
+        const newPath = new URL(page.url()).pathname;
+        console.log(`   ✓ Navigatie voltooid naar: ${newPath}`);
+      } else {
+        console.log(`   ✓ Op dashboard pagina: ${finalPath}`);
+      }
+    } else if (config.name === 'ontwerp') {
+      // Voor ontwerp moeten we op /website-designer zijn
+      if (!finalPath.includes('/website-designer/')) {
+        console.log(`   ⚠️  Niet op designer pagina, huidige: ${finalPath}`);
+      } else {
+        console.log(`   ✓ Op designer pagina: ${finalPath}`);
+      }
+    } else if (config.name === 'lancering') {
+      // Voor lancering moeten we op de homepage zijn (niet op /klant-portaal of andere pagina's)
+      const isOnHomepage = finalPath === '/' || finalPath === '';
+      
+      if (!isOnHomepage) {
+        console.log(`   ⚠️  Niet op homepage (huidige: ${finalPath}), navigeer opnieuw...`);
+        await page.goto(`${BASE_URL}/`, {
+          waitUntil: 'networkidle',
+          timeout: 30000,
+        });
+        await page.waitForTimeout(2000);
+        const newPath = new URL(page.url()).pathname;
+        console.log(`   ✓ Navigatie voltooid naar: ${newPath}`);
+      } else {
+        console.log(`   ✓ Op homepage: ${finalPath}`);
+      }
+    }
     
     // Verberg scrollbars voor mooiere screenshots
     await page.addStyleTag({
@@ -240,47 +531,99 @@ async function loginIfNeeded(page, email, password) {
     await page.goto(`${BASE_URL}/inloggen`, { waitUntil: 'networkidle' });
     
     // Wacht op form velden
-    await page.waitForSelector('input[id="email"]', { timeout: 5000 });
-    await page.waitForSelector('input[id="password"]', { timeout: 5000 });
+    await page.waitForSelector('input[id="email"]', { timeout: 10000 });
+    await page.waitForSelector('input[id="password"]', { timeout: 10000 });
     
     // Vul login formulier in
     await page.fill('input[id="email"]', email);
     await page.fill('input[id="password"]', password);
     
     // Wacht even voor eventuele validatie
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
     
-    // Klik op login button - zoek naar button met "Login" tekst
+    // Wacht op de submit button en klik erop
+    // De button heeft type="submit" en onClick handler
+    await page.waitForSelector('button[type="submit"]:not([disabled])', { timeout: 5000 });
+    
+    // Wacht op response van auth API (Better Auth gebruikt /api/auth/...)
+    const responsePromise = page.waitForResponse(response => {
+      const url = response.url();
+      return url.includes('/api/auth/') && (
+        url.includes('sign-in') || 
+        url.includes('signin') ||
+        response.request().method() === 'POST'
+      );
+    }, { timeout: 15000 }).catch(() => null);
+    
+    // Klik op submit button
+    await page.click('button[type="submit"]');
+    
+    // Wacht op response
+    const response = await responsePromise;
+    if (response) {
+      const status = response.status();
+      console.log(`   📡 Auth API response: ${status}`);
+    }
+    
+    // Wacht op redirect (kan naar klant-portaal of verify-2fa)
+    // Better Auth doet client-side redirects, dus we moeten wachten
+    let redirectSuccess = false;
     try {
-      // Probeer eerst button met "Login" tekst te vinden
-      await page.click('button:has-text("Login")');
+      // Wacht tot URL verandert (max 15 seconden)
+      await page.waitForFunction(() => {
+        return !window.location.pathname.includes('/inloggen') && 
+               !window.location.pathname.includes('/login');
+      }, { timeout: 15000 });
+      redirectSuccess = true;
     } catch (e) {
-      // Fallback: klik op submit button
+      // Als waitForFunction faalt, probeer waitForURL
       try {
-        await page.click('button[type="submit"]');
+        await page.waitForURL(url => {
+          const urlString = typeof url === 'string' ? url : url.toString();
+          return !urlString.includes('/inloggen') && !urlString.includes('/login');
+        }, { 
+          timeout: 5000,
+          waitUntil: 'domcontentloaded'
+        });
+        redirectSuccess = true;
       } catch (e2) {
-        // Laatste fallback: klik op eerste button
-        await page.click('button');
+        // Laatste poging: wacht even en check handmatig
+        await page.waitForTimeout(3000);
       }
     }
     
-    // Wacht op redirect (max 15 seconden)
-    await page.waitForURL(url => !url.includes('/inloggen') && !url.includes('/login'), { 
-      timeout: 15000,
-      waitUntil: 'networkidle'
-    });
-    
-    // Extra check: wacht tot we op klant-portaal zijn
+    // Check of we succesvol zijn ingelogd
     const finalUrl = page.url();
-    if (finalUrl.includes('/klant-portaal')) {
+    if (finalUrl.includes('/klant-portaal') || finalUrl.includes('/verify-2fa')) {
       console.log('   ✅ Succesvol ingelogd');
+      // Als we naar 2FA worden gestuurd, wacht even
+      if (finalUrl.includes('/verify-2fa')) {
+        console.log('   ⚠️  Redirect naar 2FA verificatie - login mogelijk succesvol');
+      }
+      return true;
+    } else if (!finalUrl.includes('/inloggen') && !finalUrl.includes('/login')) {
+      console.log(`   ✅ Redirect gedetecteerd naar: ${finalUrl}`);
       return true;
     } else {
-      console.log(`   ⚠️  Login mogelijk gefaald, redirect naar: ${finalUrl}`);
+      console.log(`   ⚠️  Login mogelijk gefaald, nog op: ${finalUrl}`);
+      // Check voor error messages
+      const errorElement = await page.$('[class*="destructive"], [class*="error"]');
+      if (errorElement) {
+        const errorText = await errorElement.textContent();
+        console.log(`   💬 Error bericht: ${errorText}`);
+      }
       return false;
     }
   } catch (error) {
     console.log(`   ❌ Login gefaald: ${error.message}`);
+    // Debug: maak screenshot van login pagina bij fout
+    try {
+      const debugPath = path.join(OUTPUT_DIR, 'login-debug.png');
+      await page.screenshot({ path: debugPath });
+      console.log(`   📸 Debug screenshot opgeslagen: ${debugPath}`);
+    } catch (e) {
+      // Ignore screenshot errors
+    }
     return false;
   }
 }
@@ -355,7 +698,8 @@ async function main() {
   }
   
   // Check of we in non-headless mode moeten draaien (voor eerste keer login)
-  const headlessMode = process.env.SCREENSHOT_HEADLESS !== 'false';
+  // Gebruik eerst configuratie, dan environment variable
+  const headlessMode = config.headless !== false && process.env.SCREENSHOT_HEADLESS !== 'false';
   const shouldLogin = !storageState && process.env.SCREENSHOT_LOGIN === 'true';
   
   let browser;
@@ -502,8 +846,9 @@ async function main() {
   }
   
   // Probeer in te loggen als credentials beschikbaar zijn
-  const loginEmail = process.env.SCREENSHOT_EMAIL;
-  const loginPassword = process.env.SCREENSHOT_PASSWORD;
+  // Gebruik eerst configuratie bestand, dan environment variables
+  const loginEmail = process.env.SCREENSHOT_EMAIL || config.email;
+  const loginPassword = process.env.SCREENSHOT_PASSWORD || config.password;
   
   let isLoggedIn = false;
   let projectId = null;
