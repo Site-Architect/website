@@ -383,7 +383,7 @@ export default function NewsletterManager({ subscriberCount, totalCount }: Newsl
                     {article.title || `Artikel ${index + 1}`}
                   </p>
                   <p className="mt-2 text-sm">{article.description || "Voeg een omschrijving toe..."}</p>
-                  {article.link.trim() ? (
+                  {article.link?.trim() ? (
                     <p className="mt-3 text-sm font-semibold text-[#0066FF]">Lees meer - {article.link}</p>
                   ) : null}
                 </div>
